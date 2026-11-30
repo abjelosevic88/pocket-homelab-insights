@@ -14,7 +14,7 @@ jobs:
         with: { go-version-file: go.mod, cache: true }
       - name: Build web UI
         run: cd web && npm ci --no-audit --no-fund && npm run build
-      - name: Vet & test (cgo: DuckDB)
+      - name: "Vet & test (cgo, for DuckDB)"
         env: { CGO_ENABLED: "1" }
         run: |
           test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
