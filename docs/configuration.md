@@ -1,0 +1,35 @@
+# Configuration
+
+Environment variables; every one has a default. Personal settings (nightly pulls, car categories, notifications) live in the UI per person; `NOTIFY_*` is copied once into the first admin's settings.
+
+| Variable | Default | What |
+|---|---|---|
+| `PORT`, `HOST` | `8080`, `0.0.0.0` | Listen address |
+| `BASE_URL` | – | Public URL (the OIDC callback) |
+| `DATA_DIR` | `./data` | Database, Core token, backups, the lake |
+| `DB_PATH` | `$DATA_DIR/pocket-insights.db` | SQLite file (durable state) |
+| `LAKE_DIR` | `$DATA_DIR/lake` | Parquet snapshots per person and app (derived; the next pull makes them again) |
+| `PULL_MAX_BYTES` | `268435456` | Largest export of one app in one pull (256 MB). Bigger is cut short and not kept |
+| `PULL_WINDOW_START`, `PULL_WINDOW_HOURS` | `1`, `4` | The nightly pulls are spread over this window (local time) |
+| `RESTORE_GAP` | `15m` | A start this long after the last heartbeat is treated as a restore: data stays hidden until Pocket Core and a fresh pull confirm it. A `RESTORED` file in `DATA_DIR` does the same |
+| `MAX_BODY_BYTES` | `67108864` | Largest JSON request |
+| `TZ` | – | Time zone for dates and the pull window |
+| `AUTH_MODE` | `local` | `local` (accounts), `proxy` (trust `AUTH_PROXY_HEADER`/`AUTH_PROXY_EMAIL_HEADER`), `none` |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | – | Seed the first admin while the database is empty |
+| `SESSION_TTL`, `SECURE_COOKIES` | `720h`, `false` | Set `SECURE_COOKIES=true` behind HTTPS |
+| `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_NAME`, `OIDC_AUTO_CREATE` | – | Sign in with an OpenID Connect provider (not needed with Pocket Core) |
+| `NOTIFY_URL`, `NOTIFY_FORMAT` | – | Apprise (`…/notify/key`), ntfy topic URL or JSON webhook; format `apprise`/`ntfy`/`json` |
+| `CORE_URL`, `CORE_REGISTRATION_KEY`, `CORE_APP_URL` | – | Pocket Core. **Required for real data**: Insights reads other apps only through Core links |
+| `TRUST_PROXY`, `METRICS_ENABLED`, `LOG_LEVEL`, `LOG_FORMAT` | `true`, `true`, `info`, `text` | |
+| `DEMO_DATA` | `false` | Invent a Garage and a Money for the owner account (screenshots, trying it out) |
+
+Commands: `pocket-insights backup [-o FILE]`, `pocket-insights reset-password [-email] [-password]`, `pocket-insights inspect garage|money FILE` (run an export through intake and print what crossed, storing nothing), `pocket-insights version`.
+
+## Links to switch on
+
+Insights names two links in its manifest; they arrive off. Each person switches them on for themselves in Pocket Core (Settings → Apps acting for me), or an admin in Core → Links:
+
+- **Pocket Insights → Pocket Garage**, `move:export` (“Copy your data out”)
+- **Pocket Insights → Pocket Money**, `move:export`
+
+Vault and Wallet are never asked for.

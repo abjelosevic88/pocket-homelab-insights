@@ -1,0 +1,60 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod, cache: true }
+      - name: Build web UI
+        run: cd web && npm ci --no-audit --no-fund && npm run build
+      - name: Vet & test (cgo: DuckDB)
+        env: { CGO_ENABLED: "1" }
+        run: |
+          test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
+          go vet ./...
+          go test -race ./...
+      - name: Build binary
+        run: CGO_ENABLED=1 go build -trimpath -ldflags "-s -w" -o pocket-insights ./cmd/pocket-insights
+      - name: Stage-0 check on the contract fixtures
+        run: |
+          for app in garage money; do
+            gunzip -c internal/intake/testdata/$app-export.json.gz > /tmp/$app.json
+            ./pocket-insights inspect $app /tmp/$app.json | grep -q '"verdict": "clean"'
+          done
+      - name: Smoke test
+        run: |
+          DATA_DIR=/tmp/pis DEMO_DATA=true AUTH_MODE=none ./pocket-insights &
+          sleep 3
+          curl -fsS http://localhost:8080/healthz
+          curl -fsS http://localhost:8080/api/v1/views/car-costs | grep -q '"available":true'
+          curl -fsS http://localhost:8080/api/v1/settings/system | grep -q '"duckdb":"v'
+          curl -fsS http://localhost:8080/ | grep -q '<div id="root">'
+  docker:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build the cgo amd64 image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: false
+          load: true
+          tags: pocket-insights:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Run the image
+        run: |
+          docker run -d --name pis -p 8080:8080 -e DEMO_DATA=true -e AUTH_MODE=none pocket-insights:ci
+          for i in $(seq 1 20); do curl -fsS http://localhost:8080/healthz && break; sleep 1; done
+          curl -fsS http://localhost:8080/api/v1/views/car-costs | grep -q '"available":true'
+          docker logs pis | tail -5

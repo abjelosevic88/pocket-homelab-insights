@@ -1,0 +1,205 @@
+package server
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/http"
+	"time"
+
+	core "github.com/abjelosevic88/pocket-homelab-core/sdk"
+	"github.com/abjelosevic88/pocket-homelab-core/sdk/appkit"
+	"github.com/abjelosevic88/pocket-homelab-insights/internal/store"
+)
+
+// ---- the apps Insights reads ----
+//
+// Insights reaches other apps only through Pocket Core links, for one person
+// at a time, with the scope move:export: the app's own full export, the file
+// Pocket Move would carry. Every pull asks Core for a fresh five-minute token
+// (never kept), and every read of the stored data asks Core whether the link
+// is still on. There is no direct (URL + token) mode: a link the person
+// switches off in Core is the one switch that stops everything.
+//
+// Vault and Wallet are never connected: there is no adapter for them and
+// Insights never asks for their links.
+
+const scopeExport = "move:export"
+
+// sourceApp is one app Insights reads.
+type sourceApp struct {
+	slug, name string
+	reason     string
+	path       string // the KindPocket export (the app's Portable declaration)
+}
+
+var (
+	appGarage  = sourceApp{"garage", "Pocket Garage", "Read your service records, repairs and fill-ups (not their documents) each night, for the car-cost view", "/api/v1/export.json"}
+	appMoney   = sourceApp{"money", "Pocket Money", "Read your transactions and categories (not receipts or attachments) each night, for the car-cost view", "/api/v1/export/money.json"}
+	sourceApps = []sourceApp{appGarage, appMoney}
+)
+
+func sourceBySlug(slug string) (sourceApp, bool) {
+	for _, a := range sourceApps {
+		if a.slug == slug {
+			return a, true
+		}
+	}
+	return sourceApp{}, false
+}
+
+// linkUses is the manifest's Uses.
+func linkUses() []core.Use {
+	out := make([]core.Use, 0, len(sourceApps))
+	for _, a := range sourceApps {
+		out = append(out, core.Use{App: a.slug, Scopes: []string{scopeExport}, Reason: a.reason})
+	}
+	return out
+}
+
+// linker is what Insights needs from Pocket Core (a fake in tests).
+type linker interface {
+	Configured() bool
+	ActAs(ctx context.Context, email, target string, scopes ...string) (*core.LinkToken, error)
+	LinkStatus(ctx context.Context, email, target string) ([]core.LinkState, error)
+}
+
+// httpDoer fetches exports: no overall timeout (a big export streams for a
+// while), but a header timeout and an idle read guard in the caller.
+type httpDoer struct {
+	c  *http.Client
+	ua string
+}
+
+func newHTTPDoer(ua string) *httpDoer {
+	tr := http.DefaultTransport.(*http.Transport).Clone()
+	tr.ResponseHeaderTimeout = 2 * time.Minute
+	return &httpDoer{c: &http.Client{Transport: tr, Timeout: 30 * time.Minute}, ua: ua}
+}
+
+// ---- grants ----
+
+type grant int
+
+const (
+	grantOn      grant = iota
+	grantOff           // switched off (or never switched on) in Core
+	grantUnknown       // Core did not answer: hide, but delete nothing
+)
+
+// grantFor asks Core whether the person's link to app is on right now.
+func (s *Server) grantFor(ctx context.Context, u *store.User, app string) (grant, string) {
+	if src, err := s.store.GetSource(ctx, u.ID, app); err == nil && src.Demo {
+		return grantOn, ""
+	}
+	if !s.links.Configured() {
+		return grantOff, "there is no Pocket Core on this box; Insights reads other apps only through it"
+	}
+	c, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	list, err := s.links.LinkStatus(c, u.Email, app)
+	if err != nil {
+		return grantUnknown, "Pocket Core did not answer: " + err.Error()
+	}
+	for _, l := range list {
+		if l.Scope == scopeExport {
+			if l.On {
+				return grantOn, ""
+			}
+			return grantOff, linkText(app, l.State)
+		}
+	}
+	return grantOff, linkText(app, "not_declared")
+}
+
+func linkText(app, reason string) string {
+	a, _ := sourceBySlug(app)
+	if t := appkit.LinkReason("Insights", a.name, reason); t != "" {
+		return t
+	}
+	return reason
+}
+
+// isOffReason tells a refusal that means "switched off" from a fault.
+func isOffReason(reason string) bool {
+	switch reason {
+	case "off_admin", "off_person", "not_in_audience", "not_offered", "not_declared", "target_missing", "unknown_user":
+		return true
+	}
+	return false
+}
+
+// readable decides, on every read, whether a person's data from app may be
+// shown: the restore gate must have run, the link must be on in Core right
+// now, and a snapshot must exist. A link found off is cleaned up at once.
+func (s *Server) readable(ctx context.Context, u *store.User, app string) (*store.Source, bool, string) {
+	src, err := s.store.GetSource(ctx, u.ID, app)
+	if err != nil {
+		return nil, false, err.Error()
+	}
+	g, why := s.grantFor(ctx, u, app)
+	switch g {
+	case grantOff:
+		if src.SnapshotID != nil || src.State != store.StateRevoked {
+			s.revoke(context.WithoutCancel(ctx), u.ID, app, why)
+			src, _ = s.store.GetSource(ctx, u.ID, app)
+		}
+		return src, false, "switched off: " + why
+	case grantUnknown:
+		return src, false, why + " (hidden until it does)"
+	}
+	if src.Hidden {
+		return src, false, firstNonEmpty(src.HiddenReason, "hidden until a fresh pull confirms it")
+	}
+	if src.SnapshotID == nil {
+		if src.State == store.StateMissing {
+			return src, false, "the first pull did not finish: " + src.Detail
+		}
+		return src, false, "not pulled yet"
+	}
+	return src, true, ""
+}
+
+// revoke runs when a link is found off: the app's data for that person is
+// blocked at once (epoch: no pull under way may publish), then every
+// snapshot, inventory row and tombstone is deleted. Insights has not sent
+// anything to other apps yet (no outputs in this stage), so there is nothing
+// to list for deletion elsewhere.
+func (s *Server) revoke(ctx context.Context, uid int64, app, why string) {
+	s.bumpEpoch(uid, app)
+	l := s.lock(uid, app)
+	l.Lock()
+	defer l.Unlock()
+	s.revokeLocked(ctx, uid, app, why)
+}
+
+// revokeLocked is revoke for a caller that already holds the app's lock.
+func (s *Server) revokeLocked(ctx context.Context, uid int64, app, why string) {
+	s.bumpEpoch(uid, app)
+	fl := s.fileLock(uid, app)
+	fl.Lock()
+	snaps, err := s.store.ForgetApp(ctx, uid, app)
+	if err != nil {
+		fl.Unlock()
+		s.log.Error("revoke", "user", uid, "app", app, "err", err)
+		return
+	}
+	if err := s.lake.RemovePerson(uid, app); err != nil {
+		s.log.Error("revoke: lake", "user", uid, "app", app, "err", err)
+	}
+	fl.Unlock()
+	if len(snaps) > 0 {
+		a, _ := sourceBySlug(app)
+		s.notice(ctx, uid, app, "revoked", fmt.Sprintf("The link to %s is off (%s). Insights deleted everything it held from %s: %d snapshot(s) and their cached results. Insights has not sent anything to other apps, so there is nothing to delete elsewhere.", a.name, why, a.name, len(snaps)))
+		s.log.Info("link off: data deleted", "user", uid, "app", app, "snapshots", len(snaps))
+	}
+}
+
+// linkReasonOf extracts Core's refusal reason ("" if it is not a refusal).
+func linkReasonOf(err error) string {
+	var le *core.LinkError
+	if errors.As(err, &le) {
+		return le.Reason
+	}
+	return ""
+}

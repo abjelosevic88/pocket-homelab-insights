@@ -1,0 +1,36 @@
+// Small helpers shared by the Insights pages.
+import { fmtDate, fmtDateTime } from './format'
+
+/** Minor units → "1,234.50 EUR" (the currency's own symbol where the browser knows it). */
+export function money(minor: number, currency: string, opts: { sign?: boolean; whole?: boolean } = {}): string {
+  const v = minor / 100
+  try {
+    const s = new Intl.NumberFormat(undefined, { style: 'currency', currency: currency || 'EUR', maximumFractionDigits: opts.whole ? 0 : 2, minimumFractionDigits: opts.whole ? 0 : 2 }).format(Math.abs(v))
+    return (v < 0 ? '−' : opts.sign && v > 0 ? '+' : '') + s
+  } catch {
+    return `${v.toFixed(opts.whole ? 0 : 2)} ${currency}`
+  }
+}
+
+/** A short money label for chart ticks: "€1.2k". */
+export function moneyShort(minor: number, currency: string): string {
+  const v = minor / 100
+  try {
+    return new Intl.NumberFormat(undefined, { style: 'currency', currency: currency || 'EUR', notation: 'compact', maximumFractionDigits: 1 }).format(v)
+  } catch {
+    return String(Math.round(v))
+  }
+}
+
+export const APP_NAME: Record<string, string> = { garage: 'Pocket Garage', money: 'Pocket Money' }
+export const APP_ICON: Record<string, string> = { garage: 'wrench', money: 'wallet' }
+
+export const STATE_TEXT: Record<string, string> = {
+  never: 'Not pulled yet', complete: 'Up to date', missing: 'Last pull failed', revoked: 'Switched off', running: 'Pulling…',
+}
+
+export function asOf(iso: string): string { return iso ? fmtDateTime(iso) : '—' }
+export function day(iso: string): string { return iso ? fmtDate(iso) : 'no date' }
+
+/** Opens only real addresses (demo data has none). */
+export function canOpen(url: string): boolean { return /^https?:\/\//.test(url) }

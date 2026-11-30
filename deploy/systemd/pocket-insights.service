@@ -1,0 +1,23 @@
+[Unit]
+Description=Pocket Insights — your Pocket apps, read together
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=pocket-insights
+Group=pocket-insights
+ExecStart=/usr/local/bin/pocket-insights
+Environment=DATA_DIR=/var/lib/pocket-insights
+Environment=PORT=8080
+Environment=BASE_URL=https://insights.example.com
+Environment=SECURE_COOKIES=true
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/pocket-insights
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

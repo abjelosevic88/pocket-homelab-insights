@@ -1,0 +1,5 @@
+# Pocket Insights behind Caddy. Homepage widgets and linked apps send their own
+# bearer token to /api/*.
+insights.example.com {
+	reverse_proxy pocket-insights:8080
+}
