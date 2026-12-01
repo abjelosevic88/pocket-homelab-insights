@@ -172,7 +172,7 @@ func (s *Server) quality(ctx context.Context, u *store.User) (*quality, error) {
 				n := it.A.Records + it.B.Records
 				byKind["match"] = append(byKind["match"], cleanItem{Kind: "match", Key: it.Pair, Title: it.A.Name + " and " + it.B.Name,
 					Detail: "the same " + class + "? In " + firstNonEmpty(it.A.AppName, it.A.App) + " and " + firstNonEmpty(it.B.AppName, it.B.App) + ": " + it.Reason,
-					Stake: fmt.Sprintf("same: their %d records count as one %s · different: they stay apart", n, class), URLs: nonEmpty(it.A.URL, it.B.URL),
+					Stake:  fmt.Sprintf("same: their %d records count as one %s · different: they stay apart", n, class), URLs: nonEmpty(it.A.URL, it.B.URL),
 					// the least certain first, then the ones that name the most records
 					weight: 0.02*math.Min(1, float64(n)/20) + 0.01*(1-math.Abs(it.Score-0.8))})
 			}

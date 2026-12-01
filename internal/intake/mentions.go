@@ -21,7 +21,7 @@ var specMentions = map[string][]MentionSpec{
 		{Class: "place", Table: "places", Name: "name", Lat: "lat", Lng: "lng", Detail: "category"},
 		{Class: "place", Table: "stays", Name: "name", Lat: "lat", Lng: "lng", Detail: "'stay'"},
 	},
-	"movement": {{Class: "place", Table: "places", Name: "name", City: "city", Country: "country", Lat: "lat", Lng: "lng", Detail: "kind", Where: "NOT coalesce(hidden, false)"}},
+	"movement":  {{Class: "place", Table: "places", Name: "name", City: "city", Country: "country", Lat: "lat", Lng: "lng", Detail: "kind", Where: "NOT coalesce(hidden, false)"}},
 	"inventory": {{Class: "thing", Table: "items", Name: "name", Amount: "price_minor", Currency: "currency", Detail: "'item'"}},
 	"home": {
 		{Class: "thing", Table: "things", Name: "name", Amount: "price", Currency: "currency", Detail: "'house thing'"},
