@@ -750,3 +750,22 @@ func TestAIOffAfterRestore(t *testing.T) {
 		t.Fatal("AI still on after a restore")
 	}
 }
+
+// Allowed while AI is still off: refused, but not listed as waiting again.
+func TestAIAllowedWhileOff(t *testing.T) {
+	h, _ := aiHarness(t)
+	h.ask("pcu_mcp_claude", "status", nil)
+	if code, out := h.do(ana, "POST", "/api/v1/ai/consents", map[string]any{"client_id": "c-claude", "provider": "Anthropic", "location": "outside", "tiers": "A", "apps": []string{"money"}}); code != 200 {
+		t.Fatalf("%d %v", code, out)
+	}
+	if _, out := h.ask("pcu_mcp_claude", "status", nil); out["ai"] != "off" || at(out, "connection", "allowed") != false {
+		t.Fatalf("answered while off: %v", out)
+	}
+	if _, set := h.do(ana, "GET", "/api/v1/ai", nil); len(set["pending"].([]any)) != 0 || len(set["consents"].([]any)) != 1 {
+		t.Fatalf("an allowed connection waits again: %v", set["pending"])
+	}
+	h.do(ana, "PUT", "/api/v1/ai", map[string]any{"enabled": true})
+	if _, out := h.ask("pcu_mcp_claude", "status", nil); out["ai"] != "on" || at(out, "connection", "allowed") != true {
+		t.Fatalf("%v", out)
+	}
+}

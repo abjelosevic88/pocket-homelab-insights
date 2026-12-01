@@ -110,6 +110,7 @@ func (s *Server) aiURL(path string) string { return s.cfg.BaseURL + path }
 
 type gate struct {
 	on      bool
+	covered bool // a consent covers this connection (it may still be off)
 	consent *store.AIConsent
 	why     string // empty when the connection may ask
 }
@@ -120,10 +121,6 @@ func (s *Server) aiGate(ctx context.Context, u *store.User, c aiClient) (gate, e
 		return gate{}, err
 	}
 	g := gate{on: on}
-	if !on {
-		g.why = "AI is off in Pocket Insights. The person can switch it on, and choose which AI connection may ask and what it may see, at " + s.aiURL("/ai") + "."
-		return g, nil
-	}
 	cs, err := s.store.AIConsent(ctx, u.ID, c.ID)
 	if err != nil {
 		return g, err
@@ -134,9 +131,23 @@ func (s *Server) aiGate(ctx context.Context, u *store.User, c aiClient) (gate, e
 	case cs.ClientName != c.Name:
 		g.why = fmt.Sprintf("This AI connection was allowed as %q and now calls itself %q: the person is asked again at %s.", cs.ClientName, c.Name, s.aiURL("/ai"))
 	default:
-		g.consent = cs
+		g.covered = true // the consent covers this connection; only the switch may still be off
+		if on {
+			g.consent = cs
+		}
+	}
+	if !on {
+		g.why = "AI is off in Pocket Insights. The person can switch it on, and choose which AI connection may ask and what it may see, at " + s.aiURL("/ai") + "."
 	}
 	return g, nil
+}
+
+// refused records a refused connection as waiting for the person, unless a
+// consent already covers it (then only the switch is off).
+func (s *Server) refused(ctx context.Context, u *store.User, c aiClient, g gate) {
+	if !g.covered {
+		_ = s.store.NoteAIPending(ctx, u.ID, c.ID, c.Name, g.why)
+	}
 }
 
 // plan is how one measure may be answered for a connection now.
@@ -241,7 +252,7 @@ func (s *Server) handleAIStatus(w http.ResponseWriter, r *http.Request) {
 	out := map[string]any{"ai": map[bool]string{true: "on", false: "off"}[g.on], "connection": map[string]any{"name": c.Name, "allowed": g.consent != nil},
 		"settings_url": s.aiURL("/ai")}
 	if g.consent == nil {
-		_ = s.store.NoteAIPending(ctx, u.ID, c.ID, c.Name, g.why)
+		s.refused(ctx, u, c, g)
 		out["why"] = g.why
 		s.aiLog(ctx, u, c, "status", "", "refused", "", g.why)
 		writeJSON(w, http.StatusOK, out)
@@ -362,7 +373,7 @@ func (s *Server) handleAIMeasure(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if g.consent == nil {
-		_ = s.store.NoteAIPending(ctx, u.ID, c.ID, c.Name, g.why)
+		s.refused(ctx, u, c, g)
 		s.aiLog(ctx, u, c, "measure", asked, "refused", "", g.why)
 		writeErr(w, http.StatusConflict, g.why)
 		return
@@ -739,10 +750,20 @@ func (s *Server) handleAISettings(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err, "ai")
 		return
 	}
-	pending, err := s.store.AIPendingList(ctx, u.ID)
+	all, err := s.store.AIPendingList(ctx, u.ID)
 	if err != nil {
 		s.fail(w, err, "ai")
 		return
+	}
+	pending := []store.AIPending{}
+	for _, p := range all {
+		covered := false
+		for _, c := range consents {
+			covered = covered || (c.ClientID == p.ClientID && c.ClientName == p.ClientName)
+		}
+		if !covered {
+			pending = append(pending, p)
+		}
 	}
 	logs, err := s.store.AILogList(ctx, u.ID, 100)
 	if err != nil {

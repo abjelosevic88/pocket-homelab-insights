@@ -51,9 +51,9 @@ export default function AI() {
           <h2 className="home-title">Pocket AI</h2>
           <p className="muted">An assistant connected to Pocket Core can ask Insights fixed measures (spending, hours, car costs…), never run its own queries. It sees only what you allow here, per connection: Tier A apps in detail with links to the records, Tier B apps as approved totals of whole months, Tier C apps never.</p>
         </div>
-        <Switch checked={data.enabled} onChange={toggle} label={data.enabled ? 'On' : 'Off'} />
+        <Switch checked={data.enabled} onChange={toggle} label={data.enabled ? 'AI on' : 'AI off'} />
       </div>
-      {!data.enabled && <div className="callout info"><Icon name="lock" size={15} /><span>AI is off: no assistant gets anything from Insights, whatever you allowed below. Every view works without it.</span></div>}
+      {!data.enabled && <div className="callout info"><Icon name="lock" size={15} /><span className="grow">AI is off: no assistant gets anything from Insights{data.consents.length ? ', not even the connections you allowed below' : ''}. Every view works without it.</span><button type="button" className="btn primary sm" onClick={() => toggle(true)}>Switch AI on</button></div>}
 
       {data.pending.length > 0 && <Card title="Asking, not allowed" sub="AI connections that asked Insights something. Nothing was answered.">
         {data.pending.map(p => (
