@@ -383,3 +383,33 @@ func TestReadinessSaysWhatIsMissing(t *testing.T) {
 		}
 	}
 }
+
+// Invoices with no time tracked anywhere (billed by the day or a flat fee):
+// the invoiced and paid figures are shown; hours and the rate are a note.
+func TestProjectsInvoicesWithoutSessions(t *testing.T) {
+	h := newHarness(t)
+	h.person(ana)
+	h.core.set(ana, "invoicing", true)
+	doc := workInvDoc[:strings.Index(workInvDoc, `"time_entries":[`)] + `"time_entries":[],"templates":[]}`
+	h.apps.mu.Lock()
+	h.apps.raw["invoicing"][ana] = doc
+	h.apps.mu.Unlock()
+	if p := h.pull(ana, "invoicing"); p.State != store.StateComplete {
+		t.Fatal(p.Reason)
+	}
+	out := h.projects(ana)
+	v := projOf(t, out)
+	if num(v["invoiced"]) != 42000 || num(v["minutes"]) != 0 || num(v["rate"]) != 0 {
+		t.Fatalf("invoiced %v minutes %v rate %v", v["invoiced"], v["minutes"], v["rate"])
+	}
+	r := out["readiness"].(map[string]any)
+	found := false
+	for _, it := range r["items"].([]any) {
+		if strings.Contains(it.(map[string]any)["text"].(string), "no work sessions") {
+			found = true
+		}
+	}
+	if r["state"] != "thin" || !found {
+		t.Fatalf("readiness %v", r)
+	}
+}

@@ -131,9 +131,7 @@ func (s *Server) handleProjects(w http.ResponseWriter, r *http.Request) {
 		all = projecteco.Compute(projecteco.Input{Sessions: in.Sessions, Invoices: in.Invoices, Clients: in.Clients, Projects: in.Projects, Currency: in.Currency, Decisions: in.Decisions})
 	}
 	f.Pending = len(all.Pending)
-	if all.RateMinutes == 0 {
-		f.Advice = append(f.Advice, "No counted invoice has sessions billed on it, so there is no effective hourly rate yet.")
-	}
+	f.Advice = append(f.Advice, workAdvice(all)...)
 	out["available"], out["readiness"], out["view"], out["all_clients"] = true, measure.Evaluate(a, f), res, in.Clients
 	writeJSON(w, http.StatusOK, out)
 }
@@ -350,9 +348,7 @@ func (s *Server) readiness(ctx context.Context, u *store.User) ([]measure.Readin
 				if in, err := s.projectInput(ctx, u, ms, "", ""); err == nil {
 					res := projecteco.Compute(*in)
 					f.Pending = len(res.Pending)
-					if res.RateMinutes == 0 && len(res.Invoices) > 0 {
-						f.Advice = append(f.Advice, "No counted invoice has sessions billed on it, so there is no effective hourly rate yet.")
-					}
+					f.Advice = append(f.Advice, workAdvice(res)...)
 				}
 			}
 		default:
@@ -449,4 +445,16 @@ func (s *Server) handlePrivacy(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"apps": apps, "views": views, "never": tier.Never, "meaning": tier.Meaning,
 		"note": "AI is off: nothing leaves this box. The tiers decide what an AI model may see once AI is switched on (a later stage), and what may be sent to other apps."})
+}
+
+// workAdvice are the notes project economics adds to its readiness: hours
+// and the rate need work sessions; invoices alone still count.
+func workAdvice(all *projecteco.Result) []string {
+	if all.Minutes == 0 && all.UnresolvedMinutes == 0 && len(all.Excluded) == 0 {
+		return []string{"There are no work sessions in Invoicing or Pocket Time, so hours and the effective hourly rate are empty; invoiced and paid are complete."}
+	}
+	if all.RateMinutes == 0 && len(all.Invoices) > 0 {
+		return []string{"No counted invoice has sessions billed on it, so there is no effective hourly rate yet."}
+	}
+	return nil
 }

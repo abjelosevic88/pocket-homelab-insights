@@ -135,7 +135,7 @@ var Analyses = []Analysis{
 		Reads: []string{"links_car"}, MinRows: map[string]int{"garage_costs": 1}, MinDays: 30,
 		Doc: "Totals of real costs, so a short history is still right; a month or more is needed before months compare."},
 	{ID: "projects", Name: "Project economics", Path: "/projects", Apps: []string{"invoicing"}, Optional: []string{"time"},
-		Reads: []string{"work_sessions", "invoices_base"}, MinRows: map[string]int{"invoices_base": 1, "work_sessions": 1}, MinDays: 30,
+		Reads: []string{"work_sessions", "invoices_base"}, MinRows: map[string]int{"invoices_base": 1}, MinDays: 30,
 		Doc: "Hours from Invoicing (and Pocket Time when linked), invoices from Invoicing. An effective rate needs at least one invoice with sessions billed on it."},
 	{ID: "timeline", Name: "Timeline", Path: "/timeline", Optional: []string{"garage", "money", "time", "invoicing"},
 		Reads: []string{"timeline"}, MinRows: map[string]int{"timeline": 1},
