@@ -77,8 +77,8 @@ export default function Layout() {
   const load = useCallback(() => {
     Promise.all([
       api.get<{ sources: Source[] }>(`${V1}/sources`).catch(() => ({ sources: [] as Source[] })),
-      api.get<{ pending: unknown[]; work?: { pending: unknown[] } }>(`${V1}/queue`).catch(() => ({ pending: [], work: { pending: [] } })),
-    ]).then(([s, q]) => setCounts({ sources: s.sources, pending: q.pending.length + (q.work?.pending.length || 0) }))
+      api.get<{ pending: unknown[]; work?: { pending: unknown[] }; money?: { pending: { also?: string }[] } }>(`${V1}/queue`).catch(() => ({ pending: [], work: { pending: [] }, money: { pending: [] } })),
+    ]).then(([s, q]) => setCounts({ sources: s.sources, pending: q.pending.length + (q.work?.pending.length || 0) + (q.money?.pending.filter(p => !p.also).length || 0) }))
   }, [])
   useEffect(() => { load() }, [loc.pathname, load])
   useOnChange(load)

@@ -458,8 +458,44 @@ func TestDemoSeed(t *testing.T) {
 	if err := h.s.seedDemo(context.Background(), u.ID); err != nil {
 		t.Fatal(err)
 	}
-	if snaps := mustSnaps(t, h, "money"); len(snaps) != 1 {
+	// Money as Insights would have held it at the end of each of the last
+	// 12 months, and today's
+	if snaps := mustSnaps(t, h, "money"); len(snaps) != 13 {
 		t.Fatalf("%d demo snapshots", len(snaps))
+	}
+	// every view works on the demo, and the forecast can be backtested
+	_, out := h.do(ana, "GET", "/api/v1/views", nil)
+	for _, c := range out["combined"].([]any) {
+		if c := c.(map[string]any); c["state"] == "not_ready" {
+			t.Fatalf("demo: %s not ready: %v", c["id"], c["missing"])
+		}
+	}
+	for _, a := range out["apps"].([]any) {
+		if a := a.(map[string]any); a["readable"] != true || num(a["records"]) == 0 {
+			t.Fatalf("demo app %v", a)
+		}
+	}
+	_, out = h.do(ana, "GET", "/api/v1/views/cash-flow", nil)
+	bt := viewOf(t, out)["backtest"].(map[string]any)
+	if bt["available"] != true || len(bt["rows"].([]any)) != 11 {
+		t.Fatalf("demo backtest %v", bt["why"])
+	}
+	_, out = h.do(ana, "GET", "/api/v1/views/spending", nil)
+	if items := viewOf(t, out)["items"].([]any); len(items) < 3 {
+		t.Fatalf("demo unusual spending: %d items", len(items))
+	}
+	// switched off: everything demo is gone
+	if code, out := h.do(ana, "POST", "/api/v1/demo", map[string]any{"on": false}); code != 200 || out["on"] != false || out["can"] != true {
+		t.Fatalf("demo off %d %v", code, out)
+	}
+	if snaps := mustSnaps(t, h, "money"); len(snaps) != 0 {
+		t.Fatalf("%d snapshots after demo off", len(snaps))
+	}
+	// a person with real data cannot switch it on
+	seedCar(h, ana)
+	pullBoth(t, h, ana)
+	if code, _ := h.do(ana, "POST", "/api/v1/demo", map[string]any{"on": true}); code != 409 {
+		t.Fatalf("demo over real data: %d", code)
 	}
 }
 

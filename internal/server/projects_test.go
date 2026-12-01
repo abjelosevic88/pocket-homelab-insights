@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/abjelosevic88/pocket-homelab-insights/internal/lake"
+	"github.com/abjelosevic88/pocket-homelab-insights/internal/measure"
 	"github.com/abjelosevic88/pocket-homelab-insights/internal/store"
 )
 
@@ -374,7 +375,7 @@ func TestReadinessSaysWhatIsMissing(t *testing.T) {
 	h := newHarness(t)
 	h.person(ana)
 	req, code := h.doList(ana, "/api/v1/readiness")
-	if code != 200 || len(req) != 3 {
+	if code != 200 || len(req) != len(measure.Analyses) {
 		t.Fatalf("%d %v", code, req)
 	}
 	for _, r := range req {

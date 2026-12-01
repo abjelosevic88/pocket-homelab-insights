@@ -107,6 +107,14 @@ func init() {
 		Cols: cols(`app VARCHAR, record_id VARCHAR, date VARCHAR, path VARCHAR, invoice_id BIGINT, amount BIGINT, currency VARCHAR, exchange_rate DOUBLE, applied BIGINT`)})
 	addSchema(Schema{App: "invoicing", Name: "time", Records: true, Dated: true, Doc: "Time entries kept in Invoicing (typed there, or written there by Pocket Time)",
 		Cols: cols(`app VARCHAR, record_id VARCHAR, date VARCHAR, path VARCHAR, client_id BIGINT, client VARCHAR, project VARCHAR, title VARCHAR, started_at VARCHAR, ended_at VARCHAR, minutes BIGINT, billable BOOLEAN, rate BIGINT, invoice_id BIGINT, source VARCHAR, external_id VARCHAR`)})
+	addSchema(Schema{App: "calendar", Name: "events", Records: true, Dated: true, Doc: "Calendar events of the person's own calendars (title, calendar, location, when); a repeating event is one row per occurrence",
+		Cols: cols(`app VARCHAR, record_id VARCHAR, date VARCHAR, path VARCHAR, title VARCHAR, calendar VARCHAR, location VARCHAR, all_day BOOLEAN, started_at VARCHAR, ended_at VARCHAR, minutes BIGINT, days BIGINT, recurring BOOLEAN, series VARCHAR, busy BOOLEAN, updated_at VARCHAR`)})
+	addSchema(Schema{App: "places", Name: "visits", Records: true, Dated: true, Doc: "Places visits (done or planned), what was spent and the Money transaction it was paid with",
+		Cols: cols(`app VARCHAR, record_id VARCHAR, date VARCHAR, path VARCHAR, place_id BIGINT, place VARCHAR, kind VARCHAR, city VARCHAR, country VARCHAR, minutes BIGINT, spent BIGINT, currency VARCHAR, money_tx_id BIGINT, planned BOOLEAN, trip VARCHAR, updated_at VARCHAR`)})
+	addSchema(Schema{App: "places", Name: "places", Records: true, Doc: "Places (name, kind, city, country, position)",
+		Cols: cols(`app VARCHAR, record_id VARCHAR, path VARCHAR, name VARCHAR, kind VARCHAR, city VARCHAR, country VARCHAR, lat DOUBLE, lng DOUBLE, status VARCHAR, updated_at VARCHAR`)})
+	addSchema(Schema{App: "weather", Name: "days", Records: true, Dated: true, Doc: "The weather diary: one row per place and day (no notes)",
+		Cols: cols(`app VARCHAR, record_id VARCHAR, date VARCHAR, path VARCHAR, location_id BIGINT, location VARCHAR, home BOOLEAN, code BIGINT, t_min DOUBLE, t_max DOUBLE, precip DOUBLE, snow DOUBLE, wind DOUBLE, sunshine_h DOUBLE, updated_at VARCHAR`)})
 }
 
 // Table is one clean table of a batch: its schema, its rows (JSON-encodable

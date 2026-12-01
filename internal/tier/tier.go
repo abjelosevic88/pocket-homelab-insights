@@ -26,7 +26,9 @@ var Defaults = map[string]string{
 	"money": A, "tasks": A, "notes": A, "calendar": A, "time": A, "garage": A, "places": A, "music": A,
 	// business records like Money: amounts, clients by name, invoice numbers
 	"invoicing": A,
-	"contacts":  B, "mail": B,
+	// the weather where the person's places are
+	"weather":  A,
+	"contacts": B, "mail": B,
 	"health": C,
 }
 

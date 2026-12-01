@@ -99,6 +99,42 @@ var Rules = []Rule{
 		LeftOut:    "Invoices with no sessions billed on them; left-out invoices.",
 		Reads:      []string{"invoices_base", "work_sessions"},
 	},
+	{
+		ID: "cash_flow", Name: "Cash flow", View: "cash-flow",
+		Grain:      "One Money transaction: income or an expense. Transfers between your own accounts are not cash flow.",
+		Date:       "Money's booking date; a month is a calendar month on this box's clock.",
+		Currency:   "Money's home currency. A transaction in another currency counts with Money's home amount; with none it is left out.",
+		Trace:      "Every month's income and expenses list their transactions, each opening in Money; the forecast lists each category's six window months and its median.",
+		Joins:      "None for the totals. A Places visit paid with a transaction (shared id) is shown beside it and never adds to it.",
+		Confirmed:  "Income and expenses, each transaction once.",
+		Unresolved: "A second transaction of the same kind, day, amount and payee with no shared id: it waits beside the total until you decide (same → counted once; separate → both count).",
+		LeftOut:    "Transfers; no date; another currency with no home amount.",
+		Reads:      []string{"money_flow"},
+	},
+	{
+		ID: "forecast", Name: "Cash-flow forecast", View: "cash-flow",
+		Grain:      "One month: for each category and direction, the median of its totals in the last six complete months before the forecast date, summed; plus yearly subscriptions seen a year before. The same forecast for this month and the next two.",
+		Date:       "Made on the first day of this month from complete months only (the first, half-logged month of the history is skipped).",
+		Currency:   "Money's home currency.",
+		Trace:      "Each category shows its six months and their median; each yearly item opens its transaction from a year before.",
+		Joins:      "None.",
+		Confirmed:  "Confirmed income and expenses only.",
+		Unresolved: "Not in the forecast until you decide.",
+		LeftOut:    "As for cash flow.",
+		Reads:      []string{"money_flow"},
+	},
+	{
+		ID: "unusual_spend", Name: "Unusual spending", View: "spending",
+		Grain:      "One Money expense, compared with the same top-level category in the year before it (at least 5: median m, spread s = the larger of the median distance from m and m/4; unusual from m + 4·s), or, for a rare category, with every expense of that year (the 90th percentile; at least 20). Months: a category's month total against the median of the six months before (at least 3): unusual from twice that median.",
+		Date:       "Money's booking date; the context is that day's calendar, visits and weather.",
+		Currency:   "Money's home currency. Nothing below 5 % of a usual month's spending (the median of the six months before) is flagged.",
+		Trace:      "Each item opens its transaction in Money, the Places visit it was paid with, and that day in Calendar.",
+		Joins:      "Money ↔ Places by shared id (the visit's money_tx_id); Calendar, Places and Weather by date only, as context, never added to a total.",
+		Confirmed:  "Confirmed expenses.",
+		Unresolved: "Possible duplicates inside Money (as for cash flow): never compared, never flagged, shown beside the total.",
+		LeftOut:    "Transfers; no date; another currency with no home amount.",
+		Reads:      []string{"money_flow", "day_context"},
+	},
 }
 
 // RulesFor lists the rules of one view.
@@ -125,8 +161,11 @@ type Analysis struct {
 	// MinRows: the table must hold at least this many counted rows.
 	MinRows map[string]int `json:"min_rows"`
 	// MinDays of history across Apps before the result is more than thin.
-	MinDays int    `json:"min_days"`
-	Doc     string `json:"doc"`
+	MinDays int `json:"min_days"`
+	// HistoryOf: only these apps' date ranges count as history (context
+	// apps like Weather may reach further back than the data analysed).
+	HistoryOf []string `json:"history_of,omitempty"`
+	Doc       string   `json:"doc"`
 }
 
 // Analyses are every analysis with its needs.
@@ -137,7 +176,13 @@ var Analyses = []Analysis{
 	{ID: "projects", Name: "Project economics", Path: "/projects", Apps: []string{"invoicing"}, Optional: []string{"time"},
 		Reads: []string{"work_sessions", "invoices_base"}, MinRows: map[string]int{"invoices_base": 1}, MinDays: 30,
 		Doc: "Hours from Invoicing (and Pocket Time when linked), invoices from Invoicing. An effective rate needs at least one invoice with sessions billed on it."},
-	{ID: "timeline", Name: "Timeline", Path: "/timeline", Optional: []string{"garage", "money", "time", "invoicing"},
+	{ID: "cash-flow", Name: "Cash-flow forecast", Path: "/cash-flow", Apps: []string{"money"},
+		Reads: []string{"money_flow"}, MinRows: map[string]int{"money_flow": 1}, MinDays: 120, HistoryOf: []string{"money"},
+		Doc: "A forecast needs three complete months of Money history; a backtest needs a Money snapshot that Insights held before the month it tests."},
+	{ID: "spending", Name: "Unusual spending", Path: "/spending", Apps: []string{"money"}, Optional: []string{"calendar", "places", "weather"},
+		Reads: []string{"money_flow", "day_context"}, MinRows: map[string]int{"money_flow": 1}, MinDays: 180, HistoryOf: []string{"money"},
+		Doc: "A category is compared with its year before (at least 5 expenses), so half a year of history is the least for useful results. Calendar, Places and Weather add context when linked."},
+	{ID: "timeline", Name: "Timeline", Path: "/timeline", Optional: []string{"garage", "money", "time", "invoicing", "calendar", "places"},
 		Reads: []string{"timeline"}, MinRows: map[string]int{"timeline": 1},
 		Doc: "Everything from every linked app, in time order."},
 }
@@ -274,7 +319,7 @@ func Evaluate(a Analysis, f Facts) Readiness {
 	}
 	// history
 	for _, af := range have {
-		if af.DateMin == "" || af.DateMax == "" {
+		if af.DateMin == "" || af.DateMax == "" || (len(a.HistoryOf) > 0 && !contains(a.HistoryOf, af.App)) {
 			continue
 		}
 		if r.From == "" || af.DateMin < r.From {
@@ -355,8 +400,19 @@ func emptyText(table string) string {
 		return "there are no work sessions in Invoicing or Pocket Time"
 	case "timeline":
 		return "the linked apps have no dated records"
+	case "money_flow":
+		return "Money has no income or expenses that count"
 	}
 	return table + " is empty"
+}
+
+func contains(v []string, s string) bool {
+	for _, x := range v {
+		if x == s {
+			return true
+		}
+	}
+	return false
 }
 
 func pl(n int, one, many string) string {

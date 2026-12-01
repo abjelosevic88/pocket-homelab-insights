@@ -20,6 +20,7 @@ import (
 	"github.com/abjelosevic88/pocket-homelab-insights/internal/config"
 	"github.com/abjelosevic88/pocket-homelab-insights/internal/lake"
 	"github.com/abjelosevic88/pocket-homelab-insights/internal/notify"
+	"github.com/abjelosevic88/pocket-homelab-insights/internal/spend"
 	"github.com/abjelosevic88/pocket-homelab-insights/internal/store"
 )
 
@@ -56,6 +57,10 @@ type Server struct {
 	// views) hold it shared while DuckDB reads; removing a folder holds it
 	// alone, so a view never reads a folder that is being deleted.
 	files map[string]*sync.RWMutex
+	// btFlows caches the money_flow rows of old Money snapshots (for the
+	// backtest), per person, by snapshot and what was hidden in it.
+	btMu    sync.Mutex
+	btFlows map[int64]map[string][]spend.Flow
 	// pullSem lets one pull run at a time on the box: the nightly pulls are
 	// spread out, and a manual pull waits its turn.
 	pullSem chan struct{}

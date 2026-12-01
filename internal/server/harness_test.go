@@ -104,11 +104,20 @@ type fakeApps struct {
 	raw     map[string]map[string]string
 	tServer *httptest.Server
 	iServer *httptest.Server
+	// Calendar, Places and Weather (and Money, when raw["money"] has a
+	// document for the person) serve a whole export per person too
+	xServer map[string]*httptest.Server
 }
 
 func newFakeApps(t *testing.T) *fakeApps {
 	f := &fakeApps{garage: map[string][]gRecord{}, money: map[string][]mTx{}, fail: map[string]int{}, hook: map[string]func(){}, extra: map[string]string{}, schema: map[string]string{}, cutOff: map[string]bool{}}
-	f.raw = map[string]map[string]string{"time": {}, "invoicing": {}}
+	f.raw = map[string]map[string]string{"time": {}, "invoicing": {}, "money": {}, "calendar": {}, "places": {}, "weather": {}}
+	f.xServer = map[string]*httptest.Server{}
+	for _, app := range []string{"calendar", "places", "weather"} {
+		app := app
+		f.xServer[app] = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { f.serve(w, r, app) }))
+		t.Cleanup(f.xServer[app].Close)
+	}
 	f.gServer = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { f.serve(w, r, "garage") }))
 	f.mServer = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { f.serve(w, r, "money") }))
 	f.tServer = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { f.serve(w, r, "time") }))
@@ -151,8 +160,17 @@ func (f *fakeApps) serve(w http.ResponseWriter, r *http.Request, app string) {
 			return
 		}
 		body = f.moneyJSON(f.who)
-	case "time", "invoicing":
+		if raw := f.raw["money"][f.who]; raw != "" {
+			body = raw
+		}
+	case "time", "invoicing", "places", "weather":
 		if r.URL.Path != "/api/v1/export.json" {
+			http.NotFound(w, r)
+			return
+		}
+		body = f.raw[app][f.who]
+	case "calendar":
+		if r.URL.Path != "/api/v1/export.ics" {
 			http.NotFound(w, r)
 			return
 		}
@@ -272,6 +290,9 @@ func startHarness(t *testing.T, dir string, fc *fakeCore, fa *fakeApps, prev *ha
 	s := New(cfg, st, slog.New(slog.NewTextHandler(io.Discard, nil)), nil)
 	fc.urls["garage"], fc.urls["money"] = fa.gServer.URL, fa.mServer.URL
 	fc.urls["time"], fc.urls["invoicing"] = fa.tServer.URL, fa.iServer.URL
+	for app, srv := range fa.xServer {
+		fc.urls[app] = srv.URL
+	}
 	s.links = fc
 	h := &harness{t: t, dir: dir, cfg: cfg, st: st, s: s, h: s.Router(), core: fc, apps: fa, tok: map[string]string{}, user: map[string]*store.User{}}
 	t.Cleanup(func() { s.Close(); st.Close() })

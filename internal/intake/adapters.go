@@ -127,8 +127,10 @@ type Adapter interface {
 
 // Adapters are the apps Insights can read (adapters follow analyses: the
 // car-cost view needs Garage and Money, nothing else yet).
-// Project economics brings Time and Invoicing.
-var Adapters = map[string]Adapter{"garage": Garage{}, "money": Money{}, "time": Time{}, "invoicing": Invoicing{}}
+// Project economics brings Time and Invoicing; the cash-flow forecast and
+// unusual spending bring Calendar, Places and Weather as context.
+var Adapters = map[string]Adapter{"garage": Garage{}, "money": Money{}, "time": Time{}, "invoicing": Invoicing{},
+	"calendar": Calendar{}, "places": Places{}, "weather": Weather{}}
 
 // NeverPulled are apps Insights never asks for and has no adapter for.
 var NeverPulled = []string{"vault", "wallet"}

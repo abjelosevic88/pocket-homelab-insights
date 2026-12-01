@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"sort"
 	"strings"
+	"time"
 )
 
 // Source states (the last pull's outcome for one app and one person).
@@ -50,6 +51,11 @@ type Pull struct {
 	DateMax    string `json:"date_max"`
 	Schema     string `json:"schema"`
 	SnapshotID *int64 `json:"snapshot_id"`
+	// export cost
+	WaitMs      int64 `json:"wait_ms"`      // until the app started answering (it builds the export)
+	ReadMs      int64 `json:"read_ms"`      // streaming it through intake
+	StoredBytes int64 `json:"stored_bytes"` // the snapshot on disk
+	HeapBytes   int64 `json:"heap_bytes"`   // memory Insights held after reading it (rows kept)
 }
 
 // Snapshot is one published folder of Parquet files.
@@ -193,6 +199,25 @@ func (s *Store) MarkDemo(ctx context.Context, uid int64, app string) error {
 	return err
 }
 
+// UnmarkDemo turns a demo source back into one never pulled (its data is
+// the caller's to delete first, with ForgetApp).
+func (s *Store) UnmarkDemo(ctx context.Context, uid int64, app string) error {
+	_, err := s.DB.ExecContext(ctx, `UPDATE sources SET demo = 0, state = ?, detail = '', snapshot_id = NULL, last_pull_at = '', last_complete_at = '' WHERE user_id = ? AND app = ?`, StateNever, uid, app)
+	if err != nil {
+		return err
+	}
+	_, err = s.DB.ExecContext(ctx, `DELETE FROM pulls WHERE user_id = ? AND app = ? AND trigger = 'demo'`, uid, app)
+	return err
+}
+
+// BackdateSnapshot dates a snapshot as if it had been published at t (the
+// demo's Money history, so its backtest has snapshots from the past).
+func (s *Store) BackdateSnapshot(ctx context.Context, uid, id int64, t time.Time) error {
+	_, err := s.DB.ExecContext(ctx, `UPDATE snapshots SET day = ?, published_at = ? WHERE user_id = ? AND id = ?`,
+		t.In(time.Local).Format("2006-01-02"), t.UTC().Format(time.RFC3339Nano), uid, id)
+	return err
+}
+
 // ---- pulls ----
 
 // StartPull records a pull that has begun.
@@ -209,8 +234,10 @@ func (s *Store) StartPull(ctx context.Context, uid int64, app, trigger string) (
 
 // FinishPull stores how a pull ended (not its publish; see Publish).
 func (s *Store) FinishPull(ctx context.Context, p *Pull) error {
-	_, err := s.DB.ExecContext(ctx, `UPDATE pulls SET finished_at = ?, state = ?, reason = ?, bytes = ?, records = ?, dropped = ?, truncated = ?, date_min = ?, date_max = ?, schema = ?, snapshot_id = ? WHERE id = ? AND user_id = ?`,
-		Now(), p.State, p.Reason, p.Bytes, p.Records, p.Dropped, boolInt(p.Truncated), p.DateMin, p.DateMax, p.Schema, nullI(p.SnapshotID), p.ID, p.UserID)
+	_, err := s.DB.ExecContext(ctx, `UPDATE pulls SET finished_at = ?, state = ?, reason = ?, bytes = ?, records = ?, dropped = ?, truncated = ?, date_min = ?, date_max = ?, schema = ?, snapshot_id = ?,
+		wait_ms = ?, read_ms = ?, stored_bytes = ?, heap_bytes = ? WHERE id = ? AND user_id = ?`,
+		Now(), p.State, p.Reason, p.Bytes, p.Records, p.Dropped, boolInt(p.Truncated), p.DateMin, p.DateMax, p.Schema, nullI(p.SnapshotID),
+		p.WaitMs, p.ReadMs, p.StoredBytes, p.HeapBytes, p.ID, p.UserID)
 	return err
 }
 
@@ -219,7 +246,8 @@ func (s *Store) ListPulls(ctx context.Context, uid int64, app string, limit int)
 	if limit <= 0 || limit > 500 {
 		limit = 50
 	}
-	q := `SELECT id, user_id, app, trigger, started_at, finished_at, state, reason, bytes, records, dropped, truncated, date_min, date_max, schema, snapshot_id FROM pulls WHERE user_id = ?`
+	q := `SELECT id, user_id, app, trigger, started_at, finished_at, state, reason, bytes, records, dropped, truncated, date_min, date_max, schema, snapshot_id,
+		wait_ms, read_ms, stored_bytes, heap_bytes FROM pulls WHERE user_id = ?`
 	args := []any{uid}
 	if app != "" {
 		q += ` AND app = ?`
@@ -237,7 +265,8 @@ func (s *Store) ListPulls(ctx context.Context, uid int64, app string, limit int)
 		var p Pull
 		var tr int
 		var snap sql.NullInt64
-		if err := rows.Scan(&p.ID, &p.UserID, &p.App, &p.Trigger, &p.StartedAt, &p.FinishedAt, &p.State, &p.Reason, &p.Bytes, &p.Records, &p.Dropped, &tr, &p.DateMin, &p.DateMax, &p.Schema, &snap); err != nil {
+		if err := rows.Scan(&p.ID, &p.UserID, &p.App, &p.Trigger, &p.StartedAt, &p.FinishedAt, &p.State, &p.Reason, &p.Bytes, &p.Records, &p.Dropped, &tr, &p.DateMin, &p.DateMax, &p.Schema, &snap,
+			&p.WaitMs, &p.ReadMs, &p.StoredBytes, &p.HeapBytes); err != nil {
 			return nil, err
 		}
 		p.Truncated = tr == 1
@@ -245,6 +274,30 @@ func (s *Store) ListPulls(ctx context.Context, uid int64, app string, limit int)
 			v := snap.Int64
 			p.SnapshotID = &v
 		}
+		out = append(out, p)
+	}
+	return out, rows.Err()
+}
+
+// AllPulls returns the latest pulls of every person (for the admin's export
+// cost: sizes and times only).
+func (s *Store) AllPulls(ctx context.Context, limit int) ([]Pull, error) {
+	rows, err := s.DB.QueryContext(ctx, `SELECT id, user_id, app, trigger, started_at, finished_at, state, reason, bytes, records, dropped, truncated, date_min, date_max, schema, snapshot_id,
+		wait_ms, read_ms, stored_bytes, heap_bytes FROM pulls ORDER BY id DESC LIMIT ?`, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []Pull{}
+	for rows.Next() {
+		var p Pull
+		var tr int
+		var snap sql.NullInt64
+		if err := rows.Scan(&p.ID, &p.UserID, &p.App, &p.Trigger, &p.StartedAt, &p.FinishedAt, &p.State, &p.Reason, &p.Bytes, &p.Records, &p.Dropped, &tr, &p.DateMin, &p.DateMax, &p.Schema, &snap,
+			&p.WaitMs, &p.ReadMs, &p.StoredBytes, &p.HeapBytes); err != nil {
+			return nil, err
+		}
+		p.Truncated = tr == 1
 		out = append(out, p)
 	}
 	return out, rows.Err()
@@ -376,8 +429,10 @@ func (s *Store) PublishSnapshot(ctx context.Context, p Publish, still func() boo
 		return nil, err
 	}
 	p.Pull.State, p.Pull.SnapshotID = StateComplete, &sid
-	if _, err := tx.ExecContext(ctx, `UPDATE pulls SET finished_at = ?, state = ?, reason = ?, bytes = ?, records = ?, dropped = ?, truncated = 0, date_min = ?, date_max = ?, schema = ?, snapshot_id = ? WHERE id = ? AND user_id = ?`,
-		now, p.Pull.State, p.Pull.Reason, p.Pull.Bytes, p.Pull.Records, p.Pull.Dropped, p.Pull.DateMin, p.Pull.DateMax, p.Pull.Schema, sid, p.Pull.ID, uid); err != nil {
+	if _, err := tx.ExecContext(ctx, `UPDATE pulls SET finished_at = ?, state = ?, reason = ?, bytes = ?, records = ?, dropped = ?, truncated = 0, date_min = ?, date_max = ?, schema = ?, snapshot_id = ?,
+		wait_ms = ?, read_ms = ?, stored_bytes = ?, heap_bytes = ? WHERE id = ? AND user_id = ?`,
+		now, p.Pull.State, p.Pull.Reason, p.Pull.Bytes, p.Pull.Records, p.Pull.Dropped, p.Pull.DateMin, p.Pull.DateMax, p.Pull.Schema, sid,
+		p.Pull.WaitMs, p.Pull.ReadMs, p.Pull.StoredBytes, p.Pull.HeapBytes, p.Pull.ID, uid); err != nil {
 		return nil, err
 	}
 	if still != nil && !still() {

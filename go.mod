@@ -4,7 +4,9 @@ go 1.26.5
 
 require (
 	github.com/abjelosevic88/pocket-homelab-core v0.18.5
+	github.com/duckdb/duckdb-go/v2 v2.20001.0
 	github.com/go-chi/chi/v5 v5.5.0
+	github.com/teambition/rrule-go v1.8.2
 	golang.org/x/crypto v0.58.0
 	modernc.org/sqlite v1.60.1
 )
@@ -12,7 +14,6 @@ require (
 require (
 	github.com/apache/arrow-go/v18 v18.5.2 // indirect
 	github.com/duckdb/duckdb-go-bindings v0.20001.0 // indirect
-	github.com/duckdb/duckdb-go/v2 v2.20001.0 // indirect
 	github.com/dustin/go-humanize v1.0.1 // indirect
 	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
 	github.com/goccy/go-json v0.12.0 // indirect

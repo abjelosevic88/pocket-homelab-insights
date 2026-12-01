@@ -110,6 +110,14 @@ func (in *Inspector) str(path, v string) {
 	}
 }
 
+// flag records a value that looks like forbidden content (for formats the
+// JSON walker does not read, like iCalendar).
+func (in *Inspector) flag(path, reason string, n int) {
+	if in != nil && len(in.flags) < maxFlags {
+		in.flags = append(in.flags, Flag{Path: path, Reason: reason, Len: n})
+	}
+}
+
 // Report sums up the inspection. kept are the paths an adapter keeps.
 func (in *Inspector) Report(bytes int64, kept []string) Report {
 	keep := map[string]bool{}

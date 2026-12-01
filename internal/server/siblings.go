@@ -38,7 +38,10 @@ var (
 	appMoney   = sourceApp{"money", "Pocket Money", "Read your transactions and categories (not receipts or attachments) each night, for the car-cost view", "/api/v1/export/money.json"}
 	appTime    = sourceApp{"time", "Pocket Time", "Read your projects and time entries (not their notes) each night, for project economics", "/api/v1/export.json"}
 	appInvoic  = sourceApp{"invoicing", "Pocket Invoicing", "Read your clients' names, invoices, payments and time entries (no addresses, e-mails, notes or attachments) each night, for project economics", "/api/v1/export.json"}
-	sourceApps = []sourceApp{appGarage, appMoney, appTime, appInvoic}
+	appCal     = sourceApp{"calendar", "Pocket Calendar", "Read your own calendars' events (titles, places and times; not descriptions, guests or attachments) each night, as context for unusual spending", "/api/v1/export.ics"}
+	appPlaces  = sourceApp{"places", "Pocket Places", "Read your places and visits (not notes or who you were with) each night, as context for unusual spending", "/api/v1/export.json"}
+	appWeather = sourceApp{"weather", "Pocket Weather", "Read your weather diary (not your notes) each night, as context for unusual spending", "/api/v1/export.json"}
+	sourceApps = []sourceApp{appGarage, appMoney, appTime, appInvoic, appCal, appPlaces, appWeather}
 )
 
 func sourceBySlug(slug string) (sourceApp, bool) {

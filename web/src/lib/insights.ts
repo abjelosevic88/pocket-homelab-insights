@@ -22,8 +22,19 @@ export function moneyShort(minor: number, currency: string): string {
   }
 }
 
-export const APP_NAME: Record<string, string> = { garage: 'Pocket Garage', money: 'Pocket Money', time: 'Pocket Time', invoicing: 'Pocket Invoicing' }
-export const APP_ICON: Record<string, string> = { garage: 'wrench', money: 'wallet', time: 'clock', invoicing: 'receipt' }
+export const APP_NAME: Record<string, string> = { garage: 'Pocket Garage', money: 'Pocket Money', time: 'Pocket Time', invoicing: 'Pocket Invoicing', calendar: 'Pocket Calendar', places: 'Pocket Places', weather: 'Pocket Weather' }
+export const APP_ICON: Record<string, string> = { garage: 'wrench', money: 'wallet', time: 'clock', invoicing: 'receipt', calendar: 'calendar', places: 'pin', weather: 'cloud' }
+
+/** An app's short name ("Money"). */
+export function appShort(app: string): string { return (APP_NAME[app] || app).replace('Pocket ', '') }
+
+/** A month key "2026-11" → "Nov 2026" (or "Nov" with short). */
+export function monthName(m: string, short = false): string {
+  const [y, mm] = m.split('-').map(Number)
+  if (!y || !mm) return m
+  const d = new Date(y, mm - 1, 1)
+  return d.toLocaleDateString(undefined, short ? { month: 'short' } : { month: 'short', year: 'numeric' })
+}
 
 /** Minutes → "12 h 30 min" (or "12.5 h" with short). */
 export function hours(min: number, short = false): string {

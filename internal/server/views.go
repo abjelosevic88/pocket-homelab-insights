@@ -11,6 +11,7 @@ import (
 
 	"github.com/abjelosevic88/pocket-homelab-insights/internal/carcost"
 	"github.com/abjelosevic88/pocket-homelab-insights/internal/projecteco"
+	"github.com/abjelosevic88/pocket-homelab-insights/internal/spend"
 	"github.com/abjelosevic88/pocket-homelab-insights/internal/store"
 )
 
@@ -396,6 +397,18 @@ func (s *Server) handleQueue(w http.ResponseWriter, r *http.Request) {
 		ms.release()
 	}
 	out["work"] = work
+	mon := map[string]any{"available": false, "pending": []spend.Pair{}, "decided": []spend.Pair{}}
+	if ms, err := s.models(ctx, u); err == nil {
+		if ms.has("money") && ms.file("money_flow") != "" {
+			if c, _, err := s.counted(ctx, u, ms); err == nil {
+				mon["available"], mon["pending"], mon["decided"], mon["currency"] = true, nonNilPairs(c.Pending), nonNilPairs(c.Decided), ms.meta["money"].HomeCurrency
+			}
+		} else {
+			mon["blocked"] = blockedOf(ms, "money")
+		}
+		ms.release()
+	}
+	out["money"] = mon
 	writeJSON(w, http.StatusOK, out)
 }
 

@@ -3,7 +3,7 @@
 // the declared fields was kept and no file contents came across.
 import { useState } from 'react'
 import { api, V1 } from '../lib/api'
-import type { Inspection, Pull, Source } from '../lib/types'
+import type { DemoState, ExportCostResponse, Inspection, Pull, Source } from '../lib/types'
 import { APP_ICON, STATE_TEXT, asOf } from '../lib/insights'
 import { fmtBytes, fmtDateTime, fmtDate } from '../lib/format'
 import { Icon } from '../components/icons'
@@ -25,6 +25,8 @@ export default function Sources() {
       </div></div>
       <div className="stack">{data.sources.map(s => <SourceCard key={s.app} s={s} onInspect={() => setInsp(s)} />)}</div>
       <p className="muted small">Insights holds {fmtBytes(data.lake_bytes)} of snapshots for you. Vault and Wallet are never linked.</p>
+      <ExportCost />
+      <Demo />
       <section>
         <h3 className="group-h">Recent pulls</h3>
         {!pulls.data ? <Loading /> : pulls.data.length === 0 ? <p className="muted">No pulls yet.</p> : (
@@ -92,5 +94,58 @@ function InspectionModal({ s, onClose }: { s: Source; onClose: () => void }) {
         </div>
       )}
     </Modal>
+  )
+}
+
+const VERDICT: Record<string, string> = { fine: 'Cheap', watch: 'Watch', needs_feed: 'Needs “only what changed”', unmeasured: 'Not measured' }
+
+/** What each linked app's full nightly export costs, from the pulls that read it. */
+function ExportCost() {
+  const { data } = useAsync(() => api.get<ExportCostResponse>(`${V1}/export-cost`), [])
+  useOnChange(() => {})
+  if (!data) return null
+  const ms = (n: number) => n >= 1000 ? `${(n / 1000).toFixed(1)} s` : `${n} ms`
+  return (
+    <section>
+      <h3 className="group-h">What each export costs</h3>
+      <p className="muted small">Each night every linked app sends its whole export. Measured on every pull of real data: the size over the link, how long the app took to start answering (it builds the export first), how long Insights took to read it, and the snapshot it keeps. An app that grows past {fmtBytes(10 << 20)} or 5 seconds is worth watching; past {fmtBytes(50 << 20)} or 30 seconds it should send only what changed.</p>
+      <div className="scroll-x"><table className="table compact">
+        <thead><tr><th>App</th><th className="right">Pulls</th><th className="right">Records</th><th className="right">Over the link</th><th className="right">App answers in</th><th className="right">Read in</th><th className="right">Kept</th><th>Verdict</th></tr></thead>
+        <tbody>{data.apps.map(c => (
+          <tr key={c.app} className={c.pulls ? '' : 'muted'}>
+            <td>{c.name.replace('Pocket ', '')}</td>
+            <td className="right tnum">{c.pulls || ''}</td>
+            <td className="right tnum">{c.records ? c.records.toLocaleString() : ''}</td>
+            <td className="right tnum">{c.pulls ? fmtBytes(c.bytes) : ''}{c.bytes_max > c.bytes ? <div className="muted small">up to {fmtBytes(c.bytes_max)}</div> : null}</td>
+            <td className="right tnum">{c.wait_ms_max ? ms(c.wait_ms) : ''}</td>
+            <td className="right tnum">{c.read_ms_max ? ms(c.read_ms) : ''}</td>
+            <td className="right tnum">{c.stored_bytes ? fmtBytes(c.stored_bytes) : ''}</td>
+            <td title={c.why}><span className={`cost-verdict ${c.verdict}`}>{VERDICT[c.verdict]}</span></td>
+          </tr>
+        ))}</tbody>
+      </table></div>
+    </section>
+  )
+}
+
+/** Invented data to try every view: only for an account with no real data. */
+function Demo() {
+  const { toast } = useToast()
+  const { data, reload } = useAsync(() => api.get<DemoState>(`${V1}/demo`), [])
+  const [busy, setBusy] = useState(false)
+  if (!data || (!data.on && !data.can)) return null
+  const flip = async () => {
+    setBusy(true)
+    try { await api.post(`${V1}/demo`, { on: !data.on }); toast(data.on ? 'Demo data deleted' : 'Demo data is in'); reload(); announceChange() } catch (e) { toast((e as Error).message, 'err') } finally { setBusy(false) }
+  }
+  return (
+    <div className="card"><div className="card-body row wrap">
+      <Icon name="sparkles" size={17} />
+      <div className="grow">
+        <h3>Demo data</h3>
+        <p className="muted small">{data.on ? 'You are looking at an invented person: two years of money, a car, client work, a calendar, places and weather. Nothing here is real. Switch it off to use your own apps.' : 'Try every view with an invented person before you link your own apps. It never mixes with real data, and switching it off deletes it.'}</p>
+      </div>
+      <button type="button" className={`btn ${data.on ? '' : 'primary'}`} disabled={busy} onClick={flip}>{data.on ? 'Switch the demo off' : 'Try it with demo data'}</button>
+    </div></div>
   )
 }

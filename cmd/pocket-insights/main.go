@@ -53,7 +53,7 @@ Usage:
   pocket-insights backup [-o FILE]    write a consistent SQLite backup
   pocket-insights reset-password [-email USER] [-password NEW]
                                    set a user's password (default: first user, random password printed)
-  pocket-insights inspect APP FILE     run an export (garage | money | time | invoicing) through intake
+  pocket-insights inspect APP FILE     run an export (garage | money | time | invoicing | calendar | places | weather) through intake
                                    and print what crossed: kept fields, flags, verdict
   pocket-insights version             print version
 
@@ -224,7 +224,7 @@ func runResetPassword(args []string) {
 // app's adapter and the inspector, print the report, store nothing.
 func runInspect(args []string) {
 	if len(args) != 2 {
-		fmt.Fprintln(os.Stderr, "usage: pocket-insights inspect garage|money|time|invoicing FILE")
+		fmt.Fprintln(os.Stderr, "usage: pocket-insights inspect garage|money|time|invoicing|calendar|places|weather FILE")
 		os.Exit(2)
 	}
 	ad, ok := intake.Adapters[args[0]]

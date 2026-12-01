@@ -50,6 +50,11 @@
 - **Built-in models, checked.** SQL steps run in order in DuckDB whenever the inputs change (a pull, a deletion, a link switched off, a correction): shared-id links, work sessions counted once, invoices in the base currency, the timeline. Checks after every step (unique ids, dates, whole minor units, one row per invoice); a failed check is a notice and the views that need it say what is missing.
 - **Project economics.** Pocket Time + Invoicing: hours (a session in both apps counts once), invoiced, paid and the effective hourly rate per client and invoice. An invoice keeps its amount whole however many sessions were billed on it.
 - **Readiness and tiers.** Every view says whether it has enough data to be trusted, and what is missing. Every app has a privacy tier (A, B, C); a view gets the strictest tier of the tables it reads.
+- **Cash-flow forecast.** Pocket Money: each category's median over the last six complete months, plus yearly subscriptions, for this month and the next two. Always beside two simple guesses (last month, the same month last year), and backtested only on the Money data Insights held at each forecast date, never on what came in later.
+- **Unusual spending.** Expenses far above their category's usual (median and spread over the year before), rare big ones, and categories that ran high in a month, each with the rule it broke and the day around it: the Places visit it was paid at (shared id), the calendar, trips, and the weather where you were.
+- **Ready-made views.** One for every linked app (Garage, Money, Time, Invoicing, Calendar, Places, Weather) and the views across apps, each split into counted, to review and left out.
+- **Demo mode.** An invented person over two years, so anyone can try every view before linking real apps; it never mixes with real data.
+- **Export cost.** Every pull records how big each app's export is, how long the app takes to build it and Insights to read it, and says when an app should move to sending only what changed.
 - **History within limits.** Daily snapshots for 30 days, monthly for 24 months, compact change lists, and a per-person disk cap.
 
 Storage: SQLite for durable state (sources, pulls, tombstones, your reviews); Parquet snapshots read through an embedded DuckDB engine for the records. DuckDB is locked to the lake folder, with no extensions and a locked configuration. **This is the one Pocket app built with cgo, so it ships for amd64 only.**
@@ -68,6 +73,6 @@ Development: `make run` (demo data, no login), `make test` (Go with cgo, plus th
 
 ## Status
 
-Stages 0 to 2 of the plan: the setup (cgo amd64 image with DuckDB, Core link, streaming intake, the export check), the first proof (Garage + Money car costs, sync states, coverage calendar, revocation and deletion clean-up, restore gate, confirm queue), and models + project economics (built-in models and checks, counting rules, tiers, retention and disk cap, Time + Invoicing, shared-id links, the timeline, readiness). See [docs/stage-2.md](docs/stage-2.md). AI and notebooks come only after the first analyses have been checked by hand.
+Stages 0 to 3 of the plan: the setup (cgo amd64 image with DuckDB, Core link, streaming intake, the export check), the first proof (Garage + Money car costs, sync states, coverage calendar, revocation and deletion clean-up, restore gate, confirm queue), models + project economics (built-in models and checks, counting rules, tiers, retention and disk cap, Time + Invoicing, shared-id links, the timeline, readiness) and the first analyses (Calendar, Places and Weather; cash-flow forecast with baselines and backtests; unusual spending; ready-made views; demo mode; export cost). See [docs/stage-2.md](docs/stage-2.md) and [docs/stage-3.md](docs/stage-3.md). AI and notebooks come only after the first analyses have been checked by hand.
 
 MIT licensed.

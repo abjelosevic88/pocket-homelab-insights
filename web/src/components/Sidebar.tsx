@@ -13,6 +13,9 @@ export function Sidebar({ onNavigate, counts, onPull }: { onNavigate: () => void
     { to: '/', label: 'Overview', icon: 'home', end: true },
     { to: '/car-costs', label: 'Car costs', icon: 'wrench' },
     { to: '/projects', label: 'Projects', icon: 'receipt' },
+    { to: '/cash-flow', label: 'Cash flow', icon: 'trending-up' },
+    { to: '/spending', label: 'Unusual spending', icon: 'zap' },
+    { to: '/views', label: 'All views', icon: 'grid' },
     { to: '/timeline', label: 'Timeline', icon: 'activity' },
     { to: '/review', label: 'Review', icon: 'review', count: counts?.pending ? String(counts.pending) : undefined },
     { to: '/coverage', label: 'Coverage', icon: 'calendar' },
@@ -44,7 +47,7 @@ export function Sidebar({ onNavigate, counts, onPull }: { onNavigate: () => void
           <h4 className="sb-h"><span className="sb-h-btn">Apps</span></h4>
           <div className="sb-apps">
             {counts.sources.map(s => (
-              <Link key={s.app} to="/sources" onClick={onNavigate} className="sb-app" title={s.why || STATE_TEXT[s.state]}>
+              <Link key={s.app} to={s.readable ? `/apps/${s.app}` : '/sources'} onClick={onNavigate} className="sb-app" title={s.why || STATE_TEXT[s.state]}>
                 <Icon name={APP_ICON[s.app] || 'layers'} size={14} />
                 <span className="grow ellipsis">{s.name.replace('Pocket ', '')}</span>
                 <span className={`dot ${s.readable ? (s.state === 'complete' ? 'ok' : 'warn') : 'off'}`} />

@@ -72,6 +72,11 @@ func (s *Server) facts(ctx context.Context, u *store.User, ms *modelState) measu
 		_ = s.lake.DB().QueryRowContext(ctx, `SELECT count(*) FROM read_parquet('`+strings.ReplaceAll(file, "'", "''")+`') WHERE left_out = ''`).Scan(&n)
 		f.Rows["invoices_base"] = n
 	}
+	if file := ms.file("money_flow"); file != "" {
+		var n int64
+		_ = s.lake.DB().QueryRowContext(ctx, `SELECT count(*) FROM read_parquet('`+strings.ReplaceAll(file, "'", "''")+`') WHERE left_out = ''`).Scan(&n)
+		f.Rows["money_flow"] = n
+	}
 	if file := ms.file("work_sessions"); file != "" {
 		var n int64
 		_ = s.lake.DB().QueryRowContext(ctx, `SELECT count(*) FROM read_parquet('`+strings.ReplaceAll(file, "'", "''")+`') WHERE left_out = ''`).Scan(&n)
@@ -344,6 +349,11 @@ func (s *Server) readiness(ctx context.Context, u *store.User) ([]measure.Readin
 				}
 			}
 		case "projects":
+			if file := ms.file("money_flow"); file != "" {
+				var n int64
+				_ = s.lake.DB().QueryRowContext(ctx, `SELECT count(*) FROM read_parquet('`+strings.ReplaceAll(file, "'", "''")+`') WHERE left_out = ''`).Scan(&n)
+				f.Rows["money_flow"] = n
+			}
 			if file := ms.file("work_sessions"); file != "" {
 				if in, err := s.projectInput(ctx, u, ms, "", ""); err == nil {
 					res := projecteco.Compute(*in)

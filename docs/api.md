@@ -16,6 +16,13 @@ Everything is under `/api/v1`, per person: send a session cookie or `Authorizati
 | GET | `/views/projects?from=&to=` | Project economics (below) |
 | PUT | `/views/projects/review` | `{"pair":"invoicing:time:7|time:entry:12","outcome":"same"|"separate"|""}` |
 | PUT | `/views/projects/clients` | `{"project_id":1,"client_id":3}`: which Invoicing client a Pocket Time project is for (`0` = not client work, `-1` = undo) |
+| GET | `/views/cash-flow` | The cash-flow forecast (below) |
+| GET | `/views/spending?from=&to=` | Unusual spending (below) |
+| PUT | `/views/spending/review` | `{"pair":"money:tx:12|money:tx:13","outcome":"same"|"separate"|""}`: a Money transaction typed twice (also settles the car-cost review when the first was booked by Garage) |
+| GET | `/views` | Every ready-made view: one per app (`apps`) and the ones across apps (`combined`, with readiness) |
+| GET | `/views/app/{app}?from=&to=` | One app's view: `parts` (confirmed, unresolved, left out), `months`, `groups`, `stats`, `records`, `unresolved`, `left_out` |
+| GET | `/export-cost` | Each linked app's export cost from its pulls (bytes, records, `wait_ms` until the app answers, `read_ms`, `heap_bytes`, `stored_bytes`, a `verdict`); admins add `?all=1` for every person |
+| GET/POST | `/demo` | `{"on":true}` gives you the invented demo person (only with no real data); `{"on":false}` deletes it |
 | GET | `/timeline?from=&to=&app=&q=` | Every linked app's records in time order, grouped by day; records that share an id are one item with `with` |
 | GET | `/readiness` | Each analysis: `ready`, `thin` (shown, with notes) or `not_ready` (not shown; `missing` says why), and every need it checked |
 | GET | `/measures` | The counting rule of every measure and what each analysis needs |
@@ -57,3 +64,32 @@ Amounts are minor units. `available: false` with `blocked` when either app is sw
 ```
 
 Minutes are whole minutes; money is minor units of Invoicing's base currency. `available: false` (with `readiness.missing`) when Invoicing is not readable or a model check failed.
+
+## Cash flow
+
+```json
+{ "available": true, "tier": "A",
+  "view": { "currency": "EUR",
+    "forecast": { "available": true, "made_on": "2026-12-01", "window": ["2026-06", "…", "2026-11"],
+      "categories": [{ "kind": "expense", "category": "Groceries", "window": [25476, 53521, 37329, 38786, 46229, 69106], "median": 42508 }],
+      "months": [{ "month": "2026-12", "income": 320000, "expense": 178340, "net": 141660, "yearly": [],
+                   "last_month": { "net": 104131 }, "last_year": { "net": 136804 }, "actual": null, "partial": true }] },
+    "backtest": { "available": false, "why": "Backtesting is not available yet. …", "first_on": "2027-02-01", "rows": [], "scores": [] },
+    "history": [{ "month": "2026-11", "income": 320000, "expense": 215869, "net": 104131, "unresolved": 0, "left_out": 0 }],
+    "pending": [], "decided": [], "left_out": [], "transfers": 26 } }
+```
+
+A backtest row is `{month, snapshot, snapshot_at, forecast, actual, last_month, last_year, err_forecast, err_last_month, err_last_year}`; `scores` give each method's mean absolute error on money in minus money out.
+
+## Unusual spending
+
+```json
+{ "available": true, "currency": "EUR",
+  "view": { "spent": 2492000, "count": 341, "unresolved": 12730, "floor": 11153,
+    "items": [{ "key": "money:tx:1874", "date": "2026-11-18", "title": "Dveri", "amount": 18500, "rule": "category",
+                "median": 2860, "spread": 786, "threshold": 6004, "history": 66, "why": "Eating out is usually about 28.60 …",
+                "signals": ["Paid at Dveri, Sarajevo (a Places visit with the same id)", "All day: Anniversary", "Weather in Sarajevo: -2–6 °C, 2 mm rain"],
+                "url": "https://money…/transactions/1874", "place_url": "https://places…/places/3", "day_url": "https://calendar…/day/2026-11-18" }],
+    "months": [{ "month": "2026-11", "category": "Eating out", "total": 37551, "median": 12909, "window": […], "why": "…" }],
+    "pending": [], "left_out": [], "context": { "calendar": true, "places": true, "weather": true, "travel": false } } }
+```

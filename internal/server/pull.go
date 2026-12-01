@@ -7,6 +7,7 @@ import (
 	"hash/fnv"
 	"net/http"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 	"time"
@@ -80,9 +81,15 @@ func (s *Server) pull(ctx context.Context, u *store.User, app, trigger string) (
 		return finish(store.StateMissing, err.Error())
 	}
 	req.Header.Set("Authorization", "Bearer "+tok.AccessToken)
-	req.Header.Set("Accept", "application/json")
+	if strings.HasSuffix(a.path, ".ics") {
+		req.Header.Set("Accept", "text/calendar")
+	} else {
+		req.Header.Set("Accept", "application/json")
+	}
 	req.Header.Set("User-Agent", s.httpc.ua)
+	t0 := time.Now()
 	resp, err := s.httpc.c.Do(req)
+	p.WaitMs = ceilMs(time.Since(t0)) // the app builds its export before it answers
 	if err != nil {
 		return finish(store.StateMissing, a.name+" could not be reached: "+err.Error())
 	}
@@ -98,7 +105,13 @@ func (s *Server) pull(ctx context.Context, u *store.User, app, trigger string) (
 		return finish(store.StateMissing, fmt.Sprintf("%s answered %d", a.name, resp.StatusCode))
 	}
 	insp := intake.NewInspector()
+	var ms0, ms1 runtime.MemStats
+	runtime.ReadMemStats(&ms0)
+	t1 := time.Now()
 	batch, n, err := ad.Read(resp.Body, s.cfg.PullMaxBytes, insp)
+	p.ReadMs = ceilMs(time.Since(t1))
+	runtime.ReadMemStats(&ms1)
+	p.HeapBytes = int64(ms1.TotalAlloc - ms0.TotalAlloc) // allocated while reading (approximate: other work runs too)
 	p.Bytes = n
 	if err != nil {
 		var se *intake.SchemaError
@@ -137,6 +150,7 @@ func (s *Server) pull(ctx context.Context, u *store.User, app, trigger string) (
 	if err != nil {
 		return finish(store.StateMissing, "writing the snapshot: "+err.Error())
 	}
+	p.StoredBytes = s.lake.SizeOf(stage)
 	return s.publish(ctx, u, a, p, batch, stage, epoch, finish)
 }
 
@@ -464,3 +478,6 @@ func human(n int64) string {
 	}
 	return fmt.Sprintf("%d B", n)
 }
+
+// ceilMs rounds up, so a measured time is never 0 (0 = not measured).
+func ceilMs(d time.Duration) int64 { return int64((d + time.Millisecond - 1) / time.Millisecond) }

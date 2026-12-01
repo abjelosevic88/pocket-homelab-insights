@@ -13,6 +13,10 @@ import Login from './pages/Login'
 import Home from './pages/Home'
 import CarCosts from './pages/CarCosts'
 import Projects from './pages/Projects'
+import CashFlow from './pages/CashFlow'
+import Spending from './pages/Spending'
+import Views from './pages/Views'
+import AppView from './pages/AppView'
 import Timeline from './pages/Timeline'
 import Review from './pages/Review'
 import Coverage from './pages/Coverage'
@@ -38,6 +42,10 @@ function App() {
         <Route path="/" element={<Home />} />
         <Route path="/car-costs" element={<CarCosts />} />
         <Route path="/projects" element={<Projects />} />
+        <Route path="/cash-flow" element={<CashFlow />} />
+        <Route path="/spending" element={<Spending />} />
+        <Route path="/views" element={<Views />} />
+        <Route path="/apps/:app" element={<AppView />} />
         <Route path="/timeline" element={<Timeline />} />
         <Route path="/review" element={<Review />} />
         <Route path="/coverage" element={<Coverage />} />

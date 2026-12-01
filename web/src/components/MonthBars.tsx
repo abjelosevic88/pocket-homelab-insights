@@ -5,7 +5,7 @@ import { useCallback, useMemo, useRef, useState } from 'react'
 import type { Month } from '../lib/types'
 import { moneyShort, money } from '../lib/insights'
 
-function useWidth(fallback: number) {
+export function useWidth(fallback: number) {
   const [w, setW] = useState(fallback)
   const ro = useRef<ResizeObserver | null>(null)
   const ref = useCallback((el: Element | null) => {

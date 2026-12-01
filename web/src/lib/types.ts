@@ -99,3 +99,44 @@ export interface PrivacyResponse { apps: { app: string; name: string; tier: stri
 
 export interface Change { id: number; app: string; pull_id: number; day: string; added: number; deleted: number; total: number; added_ids: string[]; deleted_ids: string[]; at: string }
 export interface StorageResponse { used: number; cap: number; apps: { app: string; name: string; bytes: number; snapshots: Snapshot[] }[]; changes: Change[]; retention: { daily_days: number; monthly_months: number; change_days: number; compaction: string } }
+
+// ---- the first analyses (cash flow, unusual spending), ready-made views, export cost ----
+export interface SpendLine { key: string; date: string; kind: string; title: string; category: string; amount: number; original: number; currency: string; url: string; note?: string; place?: string; place_url?: string }
+export interface SpendPair { key: string; date: string; amount: number; kind: string; first: SpendLine; second: SpendLine; outcome: '' | 'same' | 'separate'; also?: string }
+export interface Totals { month: string; income: number; expense: number; net: number; count: number }
+export interface CategoryLine { kind: string; category: string; window: number[]; median: number }
+export interface MonthForecast { month: string; income: number; expense: number; net: number; yearly: (SpendLine & { from: string })[]; last_month: Totals | null; last_year: Totals | null; actual: Totals | null; partial: boolean }
+export interface Forecast { available: boolean; why?: string; made_on: string; window: string[]; months: MonthForecast[]; categories: CategoryLine[]; income: number; expense: number }
+export interface BacktestRow { month: string; snapshot: number; snapshot_at: string; forecast: Totals; actual: Totals; last_month: Totals | null; last_year: Totals | null; err_forecast: number; err_last_month: number | null; err_last_year: number | null; skipped?: string }
+export interface Score { method: 'forecast' | 'last_month' | 'last_year'; months: number; mae: number; mae_shared: number }
+export interface Backtest { available: boolean; why?: string; first_on?: string; rows: BacktestRow[]; scores: Score[] }
+export interface FlowMonth extends Totals { unresolved: number; left_out: number }
+export interface CashFlowView { currency: string; forecast: Forecast; backtest: Backtest; history: FlowMonth[]; pending: SpendPair[]; decided: SpendPair[]; left_out: SpendLine[]; transfers: number }
+export interface CashFlowResponse { available: boolean; readiness: Readiness; blocked?: Blocked[]; sources: Stamp[]; view?: CashFlowView; rules: Rule[]; tier: string }
+export interface DayContext { date: string; events: number; event_minutes: number; all_day: string; event_titles: string; visits: number; visit_spent: number; places: string; away: string; trips: string; weather_at: string; weather_code: number | null; t_min: number | null; t_max: number | null; precip: number | null; snow: number | null }
+export interface UnusualItem extends SpendLine { rule: 'category' | 'rare'; why: string; median: number; spread: number; threshold: number; history: number; excess: number; context?: DayContext; signals: string[]; day_url?: string }
+export interface CatMonth { month: string; category: string; total: number; median: number; window: number[]; excess: number; partial: boolean; count: number; why: string }
+export interface UnusualView { from: string; to: string; spent: number; count: number; unresolved: number; pending: SpendPair[]; decided: SpendPair[]; left_out: SpendLine[]; items: UnusualItem[]; months: CatMonth[]; floor: number; context: { calendar: boolean; places: boolean; weather: boolean; travel: boolean } }
+export interface SpendingResponse { available: boolean; readiness: Readiness; blocked?: Blocked[]; sources: Stamp[]; view?: UnusualView; rules: Rule[]; tier: string; currency?: string }
+
+export interface AppRec { key: string; date: string; title: string; detail: string; value: number | null; currency?: string; url: string; note?: string }
+export interface Bucket { key: string; label: string; value: number; count: number }
+export interface AppPart { value: number; count: number; note: string }
+export interface AppViewData {
+  app: string; unit: 'money' | 'minutes' | 'day'; currency?: string; measure: string
+  parts: { confirmed: AppPart; unresolved: AppPart; left_out: AppPart }
+  income?: number; months: Bucket[]; groups: { title: string; rows: Bucket[] }[]; stats: { label: string; value: string }[]
+  records: AppRec[]; more: number; unresolved: AppRec[]; left_out: AppRec[]
+}
+export interface AppViewResponse { app: string; name: string; available: boolean; blocked?: Blocked[]; failed?: string; sources: Stamp[]; tier: string; view?: AppViewData }
+export interface AppCard { app: string; name: string; path: string; readable: boolean; why?: string; demo?: boolean; records: number; tier: string }
+export interface ComboCard { id: string; name: string; path: string; apps: string[]; state: 'ready' | 'thin' | 'not_ready'; missing?: string; doc: string }
+export interface ViewsResponse { apps: AppCard[]; combined: ComboCard[] }
+
+export interface ExportCost {
+  app: string; name: string; pulls: number; records: number; bytes: number; bytes_max: number; bytes_per_record: number
+  wait_ms: number; wait_ms_max: number; read_ms: number; read_ms_max: number; heap_bytes: number; stored_bytes: number; ratio: number; share_of_cap: number
+  last: string; verdict: 'fine' | 'watch' | 'needs_feed' | 'unmeasured'; why: string
+}
+export interface ExportCostResponse { apps: ExportCost[]; cap: number; all: boolean }
+export interface DemoState { on: boolean; can: boolean; version: string }

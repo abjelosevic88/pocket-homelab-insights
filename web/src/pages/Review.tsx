@@ -1,14 +1,14 @@
 // The confirm queue: possible duplicates across every date, one decision each.
 import { Link } from 'react-router-dom'
 import { api, V1 } from '../lib/api'
-import type { Blocked, Pair, WorkPair } from '../lib/types'
+import type { Blocked, Pair, SpendPair, WorkPair } from '../lib/types'
 import { Icon } from '../components/icons'
 import { announceChange, useOnChange } from '../components/Layout'
 import { Empty, Loading, useAsync } from '../pocket-ui/ui'
-import { PairCardExport as PairCard, WorkPairCard } from './PairCard'
+import { MoneyPairCard, PairCardExport as PairCard, WorkPairCard } from './PairCard'
 
 export default function Review() {
-  const { data, error, reload } = useAsync(() => api.get<{ available: boolean; blocked?: Blocked[]; currency: string; pending: Pair[]; decided: Pair[]; work?: { available: boolean; pending: WorkPair[]; decided: WorkPair[] } }>(`${V1}/queue`), [])
+  const { data, error, reload } = useAsync(() => api.get<{ available: boolean; blocked?: Blocked[]; currency: string; pending: Pair[]; decided: Pair[]; work?: { available: boolean; pending: WorkPair[]; decided: WorkPair[] }; money?: { available: boolean; currency?: string; pending: SpendPair[]; decided: SpendPair[] } }>(`${V1}/queue`), [])
   useOnChange(reload)
   if (error) return <div className="callout danger"><Icon name="alert" size={15} /><span>{error}</span></div>
   if (!data) return <Loading />
@@ -35,11 +35,20 @@ export default function Review() {
       ) : (
         <div className="stack">{data.work.pending.map(p => <WorkPairCard key={p.key} p={p} onDone={done} />)}</div>
       )}
-      {(data.decided.length > 0 || (data.work?.decided.length || 0) > 0) && (
+      <h3 className="group-h">Money: the same transaction twice?</h3>
+      {!data.money?.available ? (
+        <div className="callout"><Icon name="lock" size={15} /><span>Not shown: Pocket Money is not linked and readable. <Link to="/sources">Linked apps</Link></span></div>
+      ) : data.money.pending.length === 0 ? (
+        <Empty title="Nothing to review" icon="check-circle">Two Money transactions of the same kind, day, amount and payee, with no shared id, show up here. Until you decide, the second is beside the cash-flow and spending totals, not in them.</Empty>
+      ) : (
+        <div className="stack">{data.money.pending.map(p => <MoneyPairCard key={p.key} p={p} cur={data.money?.currency || 'EUR'} onDone={done} />)}</div>
+      )}
+      {(data.decided.length > 0 || (data.work?.decided.length || 0) > 0 || (data.money?.decided.length || 0) > 0) && (
         <section className="stack">
           <h3 className="group-h">Reviewed</h3>
           {data.available && data.decided.map(p => <PairCard key={p.key} p={p} cur={data.currency} onDone={done} />)}
           {data.work?.available && data.work.decided.map(p => <WorkPairCard key={p.key} p={p} onDone={done} />)}
+          {data.money?.available && data.money.decided.map(p => <MoneyPairCard key={p.key} p={p} cur={data.money?.currency || 'EUR'} onDone={done} />)}
         </section>
       )}
     </div>

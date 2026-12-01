@@ -8,18 +8,22 @@
 //	   garage_costs · money_transactions · money_categories
 //	   time_entries · time_projects
 //	   invoicing_clients · invoicing_invoices · invoicing_lines · invoicing_payments · invoicing_time
+//	   calendar_events · places_visits · places_places · weather_days
 //	state tables, from SQLite: the person's corrections and settings
 //	   state_project_clients · state_meta
 //	steps (joined → outputs):
 //	   links_car      Garage records and the Money payments they were booked as
 //	   links_work     Time entries and their Invoicing twins; sessions → invoices; payments → invoices
-//	   links          both, for the timeline and the API
+//	   links_places   Places visits and the Money payments they were paid with
+//	   links          all of them, for the timeline and the API
 //	   clients        Invoicing clients
 //	   projects       Time projects, with the client the person chose (or a suggestion)
 //	   work_sessions  one row per work session, counted once across Time and Invoicing
 //	   invoices_base  one row per invoice, in the base currency, with the hours billed on it
 //	   timeline       everything the person did, every connected app, in time order
 //	   days           one row per day, records per app
+//	   money_flow     one row per Money transaction: income or expense in the home currency, or why it is left out
+//	   day_context    one row per day: calendar, visits, trips and the weather at home
 //
 // A step is built with CREATE TEMP TABLE on one DuckDB connection, checked,
 // and written as Parquet into the run's folder. A failed check stops that
@@ -45,7 +49,7 @@ import (
 )
 
 // Version changes whenever a step's SQL changes, so old runs are rebuilt.
-const Version = "2.2"
+const Version = "3.2"
 
 // Check kinds.
 const (
@@ -124,10 +128,20 @@ var Steps = []Step{
 		},
 	},
 	{
+		Name: "links_places", Layer: "joined",
+		Doc:   "Places visits that share an id with a Money transaction: the payment the visit was paid with (paid_with).",
+		Reads: []string{"places_visits", "money_transactions"},
+		SQL: `SELECT DISTINCT 'paid_with' AS kind, 'places' AS from_app, v.record_id AS from_id, 'money' AS to_app, t.record_id AS to_id
+FROM places_visits v JOIN money_transactions t ON t.record_id = 'tx:' || CAST(v.money_tx_id AS VARCHAR) WHERE v.money_tx_id <> 0`,
+		Checks: []Check{
+			{Kind: OneToOne, Col: "paid_with", Warn: true, Doc: "a visit and a Money payment are linked to one other record at most"},
+		},
+	},
+	{
 		Name: "links", Layer: "output",
-		Doc:   "Every shared-id link, car and work together.",
-		Reads: []string{"links_car", "links_work"},
-		SQL:   `SELECT * FROM links_car UNION ALL SELECT * FROM links_work`,
+		Doc:   "Every shared-id link: car, work and places together.",
+		Reads: []string{"links_car", "links_work", "links_places"},
+		SQL:   `SELECT * FROM links_car UNION ALL SELECT * FROM links_work UNION ALL SELECT * FROM links_places`,
 	},
 	{
 		Name: "clients", Layer: "joined",
@@ -222,8 +236,8 @@ FROM invoicing_invoices v CROSS JOIN base b LEFT JOIN hrs h ON h.invoice_id = v.
 	{
 		Name: "timeline", Layer: "output",
 		Doc:   "Everything the person did, from every connected app, in time order. Records that share an id (a Garage record and its Money payment, a Time entry and its Invoicing entry) carry the same group, so they show as one thing.",
-		Reads: []string{"garage_costs", "money_transactions", "time_entries", "invoicing_time", "invoicing_invoices", "invoicing_payments", "links"},
-		SQL: `WITH g AS (SELECT to_app || ':' || to_id AS key, from_app || ':' || from_id AS grp FROM links WHERE kind IN ('booked_as', 'sent_to')),
+		Reads: []string{"garage_costs", "money_transactions", "time_entries", "invoicing_time", "invoicing_invoices", "invoicing_payments", "calendar_events", "places_visits", "links"},
+		SQL: `WITH g AS (SELECT to_app || ':' || to_id AS key, min(from_app || ':' || from_id) AS grp FROM links WHERE kind IN ('booked_as', 'sent_to', 'paid_with') GROUP BY 1),
 ev AS (
   SELECT 'garage' AS app, record_id, date, date AS ts, title, vehicle AS detail, 'cost' AS kind, amount, currency, CAST(NULL AS BIGINT) AS minutes, path FROM garage_costs
   UNION ALL SELECT 'money', record_id, date, date, coalesce(nullif(trim(description), ''), nullif(trim(payee), ''), 'Transaction'), category, kind, amount, currency, NULL, path FROM money_transactions
@@ -232,6 +246,10 @@ ev AS (
   UNION ALL SELECT 'invoicing', record_id, date, date, 'Invoice ' || number, client, 'invoice', total, currency, NULL, path FROM invoicing_invoices WHERE status NOT IN ('draft', 'cancelled')
   UNION ALL SELECT 'invoicing', p.record_id, p.date, p.date, 'Payment received', coalesce('Invoice ' || v.number || ' · ' || v.client, ''), 'payment', p.amount, p.currency, NULL, p.path
     FROM invoicing_payments p LEFT JOIN invoicing_invoices v ON v.record_id = 'invoice:' || CAST(p.invoice_id AS VARCHAR)
+  UNION ALL SELECT 'calendar', record_id, date, started_at, title, concat_ws(' · ', nullif(calendar, ''), nullif(location, '')), CASE WHEN all_day THEN 'all_day' ELSE 'event' END, NULL, NULL,
+    CASE WHEN all_day THEN NULL ELSE minutes END, path FROM calendar_events
+  UNION ALL SELECT 'places', record_id, date, date, place, concat_ws(' · ', nullif(kind, ''), nullif(city, ''), nullif(trip, '')), 'visit', nullif(spent, 0), currency, nullif(minutes, 0), path
+    FROM places_visits WHERE NOT planned
 )
 SELECT ev.app || ':' || ev.record_id AS key, ev.app, ev.record_id, ev.date, ev.ts, ev.title, coalesce(ev.detail, '') AS detail, ev.kind, ev.amount, ev.currency, ev.minutes, ev.path,
   coalesce(g.grp, ev.app || ':' || ev.record_id) AS group_key
@@ -254,11 +272,131 @@ SELECT strftime(d.day, '%Y-%m-%d') AS date,
   count(t.key) FILTER (WHERE t.app = 'money') AS money,
   count(t.key) FILTER (WHERE t.app = 'time') AS "time",
   count(t.key) FILTER (WHERE t.app = 'invoicing') AS invoicing,
+  count(t.key) FILTER (WHERE t.app = 'calendar') AS calendar,
+  count(t.key) FILTER (WHERE t.app = 'places') AS places,
   count(DISTINCT t.group_key) AS things
 FROM d LEFT JOIN timeline t ON t.date = strftime(d.day, '%Y-%m-%d')
 GROUP BY 1 ORDER BY 1`,
 		Checks: []Check{{Kind: Unique, Col: "date", Doc: "one row per day"}, {Kind: Dated, Col: "date", Doc: "every row has a date"}},
 	},
+	{
+		Name: "money_flow", Layer: "joined",
+		Doc:   "One row per Money transaction, for the cash-flow forecast and unusual spending: income or an expense in Money's home currency (another currency counts with its home amount), its top-level category, whether Money booked it from a subscription, and the Places visit it was paid with. Transfers between the person's own accounts are not cash flow; they, and anything with no date or no home amount, are listed as left out.",
+		Reads: []string{"money_transactions", "money_categories", "links_places", "places_visits", "state_meta"},
+		SQL: `WITH home AS (SELECT max(value) AS cur FROM state_meta WHERE key = 'money.home_currency'),
+pv AS (SELECT l.to_id AS tx, min(v.record_id) AS visit, min(v.place) AS place, min(v.city) AS city, min(v.path) AS visit_path
+  FROM links_places l JOIN places_visits v ON v.record_id = l.from_id WHERE l.kind = 'paid_with' GROUP BY 1)
+SELECT t.record_id, t.date, substr(coalesce(t.date, ''), 1, 7) AS month, t.kind, t.path,
+  t.category_id, coalesce(t.category, '') AS category,
+  coalesce(nullif(p.name, ''), nullif(c.name, ''), 'No category') AS category_top,
+  coalesce(nullif(trim(t.payee), ''), '') AS payee, coalesce(nullif(trim(t.description), ''), '') AS description,
+  t.amount, t.currency,
+  CASE WHEN t.currency = coalesce(nullif(h.cur, ''), t.currency) THEN t.amount WHEN t.amount_home <> 0 THEN t.amount_home END AS amount_home,
+  t.source = 'subscription' AS subscription, t.source, t.external_id,
+  coalesce(pv.visit, '') AS visit, coalesce(pv.place, '') AS place, coalesce(pv.city, '') AS city, coalesce(pv.visit_path, '') AS visit_path,
+  CASE WHEN t.kind = 'transfer' THEN 'a transfer between your own accounts, not income or spending'
+       WHEN t.kind NOT IN ('income', 'expense') THEN 'neither income nor an expense (' || t.kind || ')'
+       WHEN coalesce(t.date, '') = '' THEN 'no date'
+       WHEN t.currency <> coalesce(nullif(h.cur, ''), t.currency) AND t.amount_home = 0 THEN 'in ' || t.currency || ' with no amount in ' || h.cur
+       ELSE '' END AS left_out
+FROM money_transactions t CROSS JOIN home h
+LEFT JOIN money_categories c ON c.id = t.category_id
+LEFT JOIN money_categories p ON p.id = c.parent_id AND c.parent_id <> 0
+LEFT JOIN pv ON pv.tx = t.record_id`,
+		Checks: []Check{
+			{Kind: Unique, Col: "record_id", Doc: "each transaction once (a visit never repeats its payment)"},
+			{Kind: SameRows, Of: "money_transactions", Doc: "one row per transaction: the joins kept the grain"},
+			{Kind: Minor, Col: "amount_home", Where: "left_out = ''", Doc: "counted amounts are whole minor units"},
+			{Kind: Dated, Col: "date", Where: "left_out = ''", Doc: "every counted transaction has a date"},
+			{Kind: NonNeg, Col: "amount", Doc: "amounts are positive; the kind says which way the money went"},
+		},
+	},
+	{
+		Name: "day_context", Layer: "output",
+		Doc:   "One row per day with what else was going on: timed events on the calendar (busy ones) and their minutes, all-day events (an all-day event over several days is on each of them), Places visits and the cities away from home (home = the city with the most visits), trips, and the weather: where the person was when the diary has that city (a visit there that day), else at home (the place marked home in Pocket Weather, else the one with the longest diary).",
+		Reads: []string{"calendar_events", "places_visits", "weather_days"},
+		SQL: `WITH cal AS (
+  SELECT strftime(CAST(date AS DATE) + CAST(i AS INTEGER), '%Y-%m-%d') AS d, title, all_day, minutes, busy
+  FROM (SELECT *, unnest(range(CAST(greatest(coalesce(days, 1), 1) AS BIGINT))) AS i FROM calendar_events WHERE coalesce(date, '') <> '')
+), calday AS (
+  SELECT d, count(*) FILTER (WHERE NOT all_day AND busy) AS events,
+    CAST(coalesce(sum(minutes) FILTER (WHERE NOT all_day AND busy), 0) AS BIGINT) AS event_minutes,
+    coalesce(string_agg(DISTINCT title, ' · ') FILTER (WHERE all_day), '') AS all_day,
+    coalesce(string_agg(DISTINCT title, ' · ') FILTER (WHERE NOT all_day AND busy), '') AS event_titles
+  FROM cal GROUP BY d
+), home AS (
+  SELECT city FROM places_visits WHERE NOT planned AND city <> '' GROUP BY city ORDER BY count(*) DESC, city LIMIT 1
+), vis AS (
+  SELECT date AS d, count(*) AS visits, CAST(sum(spent) AS BIGINT) AS visit_spent,
+    coalesce(string_agg(DISTINCT place, ' · '), '') AS places,
+    coalesce(string_agg(DISTINCT city, ' · ') FILTER (WHERE city <> '' AND city NOT IN (SELECT city FROM home)), '') AS away,
+    coalesce(string_agg(DISTINCT trip, ' · ') FILTER (WHERE trip <> ''), '') AS trips
+  FROM places_visits WHERE NOT planned AND coalesce(date, '') <> '' GROUP BY 1
+), loc AS (
+  SELECT location_id, min(location) AS location FROM weather_days GROUP BY location_id
+  ORDER BY max(CASE WHEN home THEN 1 ELSE 0 END) DESC, count(*) DESC, location_id LIMIT 1
+), wx AS (
+  SELECT w.date AS d, w.code, w.t_min, w.t_max, w.precip, w.snow, l.location FROM weather_days w JOIN loc l ON l.location_id = w.location_id
+), wxa AS (
+  SELECT * FROM (
+    SELECT w.date AS d, w.code, w.t_min, w.t_max, w.precip, w.snow, w.location, row_number() OVER (PARTITION BY w.date ORDER BY w.location) AS rn
+    FROM weather_days w JOIN (SELECT DISTINCT date, lower(city) AS c FROM places_visits WHERE NOT planned AND city <> '') pv ON pv.date = w.date AND pv.c = lower(w.location)
+    WHERE w.location_id NOT IN (SELECT location_id FROM loc)
+  ) WHERE rn = 1
+), alld AS (SELECT d FROM calday UNION SELECT d FROM vis UNION SELECT d FROM wx)
+SELECT a.d AS date, coalesce(c.events, 0) AS events, coalesce(c.event_minutes, 0) AS event_minutes, coalesce(c.all_day, '') AS all_day,
+  coalesce(c.event_titles, '') AS event_titles, coalesce(v.visits, 0) AS visits, coalesce(v.visit_spent, 0) AS visit_spent,
+  coalesce(v.places, '') AS places, coalesce(v.away, '') AS away, coalesce(v.trips, '') AS trips,
+  coalesce(x.location, w.location, '') AS weather_at,
+  CASE WHEN x.d IS NOT NULL THEN x.code ELSE w.code END AS weather_code,
+  CASE WHEN x.d IS NOT NULL THEN x.t_min ELSE w.t_min END AS t_min,
+  CASE WHEN x.d IS NOT NULL THEN x.t_max ELSE w.t_max END AS t_max,
+  CASE WHEN x.d IS NOT NULL THEN x.precip ELSE w.precip END AS precip,
+  CASE WHEN x.d IS NOT NULL THEN x.snow ELSE w.snow END AS snow
+FROM alld a LEFT JOIN calday c ON c.d = a.d LEFT JOIN vis v ON v.d = a.d LEFT JOIN wx w ON w.d = a.d LEFT JOIN wxa x ON x.d = a.d
+ORDER BY 1`,
+		Checks: []Check{{Kind: Unique, Col: "date", Doc: "one row per day"}, {Kind: DateFormat, Col: "date", Doc: "dates are YYYY-MM-DD"}},
+	},
+}
+
+// appSteps are the ready-made views, one per app: every record of that app
+// in one shape (title, group, value, unit, currency, why left out), read by
+// the per-app view. Each reads only its own app, so it keeps that app's tier.
+var appSteps = []Step{
+	{Name: "app_garage", Layer: "output", Doc: "Garage costs, for its ready-made view.", Reads: []string{"garage_costs"},
+		SQL: `SELECT 'garage' AS app, record_id, date, title, vehicle AS grp, kind AS grp2, amount AS value, 'money' AS unit, currency, path,
+  CASE WHEN coalesce(date, '') = '' THEN 'no date' ELSE '' END AS left_out, CAST(NULL AS DOUBLE) AS t_max, CAST(NULL AS DOUBLE) AS precip FROM garage_costs`},
+	{Name: "app_money", Layer: "output", Doc: "Money income and expenses (as money_flow counts them), for its ready-made view.", Reads: []string{"money_flow", "state_meta"},
+		SQL: `SELECT 'money' AS app, record_id, date, coalesce(nullif(payee, ''), nullif(description, ''), nullif(category, ''), 'Transaction') AS title,
+  category_top AS grp, kind AS grp2, amount_home AS value, 'money' AS unit, coalesce((SELECT max(value) FROM state_meta WHERE key = 'money.home_currency'), currency) AS currency,
+  path, left_out, CAST(NULL AS DOUBLE) AS t_max, CAST(NULL AS DOUBLE) AS precip FROM money_flow`},
+	{Name: "app_time", Layer: "output", Doc: "Pocket Time entries, for its ready-made view.", Reads: []string{"time_entries"},
+		SQL: `SELECT 'time' AS app, record_id, date, title, coalesce(nullif(project, ''), 'No project') AS grp, coalesce(client, '') AS grp2,
+  CAST(round(duration_s / 60.0) AS BIGINT) AS value, 'minutes' AS unit, '' AS currency, path,
+  CASE WHEN running THEN 'still running' WHEN coalesce(date, '') = '' THEN 'no date' ELSE '' END AS left_out, CAST(NULL AS DOUBLE) AS t_max, CAST(NULL AS DOUBLE) AS precip FROM time_entries`},
+	{Name: "app_invoicing", Layer: "output", Doc: "Invoices in the base currency (as invoices_base counts them), for Invoicing's ready-made view.", Reads: []string{"invoices_base", "state_meta"},
+		SQL: `SELECT 'invoicing' AS app, record_id, date, 'Invoice ' || number AS title, client AS grp, status AS grp2, net_base AS value, 'money' AS unit,
+  coalesce((SELECT max(value) FROM state_meta WHERE key = 'invoicing.base_currency'), currency) AS currency, path, left_out,
+  CAST(NULL AS DOUBLE) AS t_max, CAST(NULL AS DOUBLE) AS precip FROM invoices_base`},
+	{Name: "app_calendar", Layer: "output", Doc: "Calendar events, for its ready-made view (an all-day event counts as an event, not as hours).", Reads: []string{"calendar_events"},
+		SQL: `SELECT 'calendar' AS app, record_id, date, title, coalesce(nullif(calendar, ''), 'Calendar') AS grp, CASE WHEN all_day THEN 'all day' ELSE 'timed' END AS grp2,
+  CASE WHEN all_day THEN 0 ELSE minutes END AS value, 'minutes' AS unit, '' AS currency, path,
+  CASE WHEN coalesce(date, '') = '' THEN 'no date' ELSE '' END AS left_out, CAST(NULL AS DOUBLE) AS t_max, CAST(NULL AS DOUBLE) AS precip FROM calendar_events`},
+	{Name: "app_places", Layer: "output", Doc: "Places visits, for its ready-made view (planned visits are left out until they happen).", Reads: []string{"places_visits"},
+		SQL: `SELECT 'places' AS app, record_id, date, place AS title, coalesce(nullif(kind, ''), 'place') AS grp, coalesce(city, '') AS grp2, spent AS value, 'money' AS unit, currency, path,
+  CASE WHEN planned THEN 'planned, not visited yet' WHEN coalesce(date, '') = '' THEN 'no date' ELSE '' END AS left_out,
+  CAST(NULL AS DOUBLE) AS t_max, CAST(NULL AS DOUBLE) AS precip FROM places_visits`},
+	{Name: "app_weather", Layer: "output", Doc: "The weather diary, for its ready-made view.", Reads: []string{"weather_days"},
+		SQL: `SELECT 'weather' AS app, record_id, date, location AS title, location AS grp, CASE WHEN snow >= 1 THEN 'snow' WHEN precip >= 1 THEN 'rain' ELSE 'dry' END AS grp2,
+  CAST(NULL AS BIGINT) AS value, 'day' AS unit, '' AS currency, path,
+  CASE WHEN t_max IS NULL THEN 'no temperature' ELSE '' END AS left_out, t_max, precip FROM weather_days`},
+}
+
+func init() {
+	for _, st := range appSteps {
+		st.Checks = append(st.Checks, Check{Kind: Unique, Col: "record_id", Doc: "each record once"}, Check{Kind: Dated, Col: "date", Where: "left_out = ''", Doc: "every counted record has a date"})
+		Steps = append(Steps, st)
+	}
 }
 
 // StepByName finds a step.
@@ -328,6 +466,28 @@ type Input struct {
 	ProjectClients map[int64]int64
 	Meta           map[string]string
 	OutDir         string // absolute; created by Run
+	// Only: build just this step and the steps it reads (a backtest of an
+	// old snapshot needs money_flow, nothing else).
+	Only string
+}
+
+// needs is a step and every step it reads, transitively.
+func needs(step string) map[string]bool {
+	out := map[string]bool{}
+	var walk func(string)
+	walk = func(n string) {
+		if out[n] {
+			return
+		}
+		if st, ok := StepByName(n); ok {
+			out[n] = true
+			for _, r := range st.Reads {
+				walk(r)
+			}
+		}
+	}
+	walk(step)
+	return out
 }
 
 // CheckResult is how one check went.
@@ -458,7 +618,14 @@ func Run(ctx context.Context, conn *sql.Conn, in Input) (*Report, error) {
 		}
 		rep.Sources = append(rep.Sources, res)
 	}
+	var only map[string]bool
+	if in.Only != "" {
+		only = needs(in.Only)
+	}
 	for _, st := range Steps {
+		if only != nil && !only[st.Name] {
+			continue
+		}
 		t0 := time.Now()
 		res := StepResult{Name: st.Name, Layer: st.Layer, Doc: st.Doc, Reads: st.Reads, State: "ok", Checks: []CheckResult{}}
 		for _, r := range st.Reads {

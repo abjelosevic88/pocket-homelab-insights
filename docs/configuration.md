@@ -24,17 +24,20 @@ Environment variables; every one has a default. Personal settings (nightly pulls
 | `NOTIFY_URL`, `NOTIFY_FORMAT` | – | Apprise (`…/notify/key`), ntfy topic URL or JSON webhook; format `apprise`/`ntfy`/`json` |
 | `CORE_URL`, `CORE_REGISTRATION_KEY`, `CORE_APP_URL` | – | Pocket Core. **Required for real data**: Insights reads other apps only through Core links |
 | `TRUST_PROXY`, `METRICS_ENABLED`, `LOG_LEVEL`, `LOG_FORMAT` | `true`, `true`, `info`, `text` | |
-| `DEMO_DATA` | `false` | Invent a Garage, a Money, a Pocket Time and an Invoicing for the owner account (screenshots, trying it out) |
+| `DEMO_DATA` | `false` | Give the owner account an invented person: Garage, Money (with 12 month-end snapshots, so the forecast can be backtested), Pocket Time, Invoicing, Calendar, Places and Weather (screenshots, trying it out). Anyone else with no real data can switch the same demo on under Linked apps |
 
-Commands: `pocket-insights backup [-o FILE]`, `pocket-insights reset-password [-email] [-password]`, `pocket-insights inspect garage|money|time|invoicing FILE` (run an export through intake and print what crossed, storing nothing), `pocket-insights version`.
+Commands: `pocket-insights backup [-o FILE]`, `pocket-insights reset-password [-email] [-password]`, `pocket-insights inspect garage|money|time|invoicing|calendar|places|weather FILE` (run an export through intake and print what crossed, storing nothing), `pocket-insights version`.
 
 ## Links to switch on
 
-Insights names four links in its manifest; they arrive off. Each person switches them on for themselves in Pocket Core (Settings → Apps acting for me), or an admin in Core → Links:
+Insights names seven links in its manifest; they arrive off. Each person switches them on for themselves in Pocket Core (Settings → Apps acting for me), or an admin in Core → Links:
 
 - **Pocket Insights → Pocket Garage**, `move:export` (“Copy your data out”)
 - **Pocket Insights → Pocket Money**, `move:export`
 - **Pocket Insights → Pocket Time**, `move:export` (project economics; optional: without it, hours come from Invoicing only)
 - **Pocket Insights → Pocket Invoicing**, `move:export` (project economics)
+- **Pocket Insights → Pocket Calendar**, `move:export` (context for unusual spending; your own calendars' iCalendar export, read without descriptions, guests or attachments; optional)
+- **Pocket Insights → Pocket Places**, `move:export` (context for unusual spending: where a payment was made; optional)
+- **Pocket Insights → Pocket Weather**, `move:export` (context for unusual spending; optional)
 
 Vault and Wallet are never asked for.
