@@ -36,7 +36,9 @@ type sourceApp struct {
 var (
 	appGarage  = sourceApp{"garage", "Pocket Garage", "Read your service records, repairs and fill-ups (not their documents) each night, for the car-cost view", "/api/v1/export.json"}
 	appMoney   = sourceApp{"money", "Pocket Money", "Read your transactions and categories (not receipts or attachments) each night, for the car-cost view", "/api/v1/export/money.json"}
-	sourceApps = []sourceApp{appGarage, appMoney}
+	appTime    = sourceApp{"time", "Pocket Time", "Read your projects and time entries (not their notes) each night, for project economics", "/api/v1/export.json"}
+	appInvoic  = sourceApp{"invoicing", "Pocket Invoicing", "Read your clients' names, invoices, payments and time entries (no addresses, e-mails, notes or attachments) each night, for project economics", "/api/v1/export.json"}
+	sourceApps = []sourceApp{appGarage, appMoney, appTime, appInvoic}
 )
 
 func sourceBySlug(slug string) (sourceApp, bool) {

@@ -164,3 +164,119 @@ func TestDuplicateIDsFailCheck(t *testing.T) {
 		t.Fatal("duplicate ids passed the check")
 	}
 }
+
+// Pocket Time's real export (its own demo data): every entry it keeps is
+// read (collected mirrors are not in the export), nothing forbidden crossed.
+func TestContractTime(t *testing.T) {
+	raw := fixture(t, "time-export.json.gz")
+	insp := NewInspector()
+	b, n, err := Time{}.Read(strings.NewReader(string(raw)), 1<<30, insp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		App      string `json:"app"`
+		Projects []json.RawMessage
+		Entries  []struct {
+			Collected bool `json:"collected"`
+		}
+	}
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		t.Fatal(err)
+	}
+	want := 0
+	for _, e := range doc.Entries {
+		if !e.Collected {
+			want++
+		}
+	}
+	if want == 0 || b.Records != want || len(b.Extra) != 2 || len(b.Extra[1].Rows) != len(doc.Projects) {
+		t.Fatalf("kept %d entries / %d tables, the export has %d", b.Records, len(b.Extra), want)
+	}
+	for _, r := range b.Extra[0].Rows {
+		e := r.(TimeEntry)
+		if e.Date == "" || !strings.HasPrefix(e.RecordID, "entry:") || !strings.HasPrefix(e.Path, "/entries") {
+			t.Fatalf("incomplete row %+v", e)
+		}
+	}
+	if err := b.Check(); err != nil {
+		t.Fatal(err)
+	}
+	if rep := insp.Report(n, b.Kept); rep.Verdict != "clean" {
+		t.Fatalf("Time's export carries forbidden content: %v", rep.Flags)
+	}
+}
+
+// Pocket Invoicing's real export (its own demo data): invoices, lines,
+// payments and time entries read in minor units; addresses, e-mails,
+// templates and attachments walked past; nothing forbidden crossed.
+func TestContractInvoicing(t *testing.T) {
+	raw := fixture(t, "invoicing-export.json.gz")
+	insp := NewInspector()
+	b, n, err := Invoicing{}.Read(strings.NewReader(string(raw)), 1<<30, insp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Settings struct {
+			Base string `json:"base_currency"`
+		} `json:"settings"`
+		Clients  []json.RawMessage `json:"clients"`
+		Invoices []struct {
+			Items []json.RawMessage `json:"items"`
+			Total float64           `json:"total"`
+		} `json:"invoices"`
+		Payments []json.RawMessage `json:"payments"`
+		Time     []json.RawMessage `json:"time_entries"`
+	}
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		t.Fatal(err)
+	}
+	lines := 0
+	var total int64
+	for _, v := range doc.Invoices {
+		lines += len(v.Items)
+		m, _ := Minor(v.Total)
+		total += m
+	}
+	got := map[string]int{}
+	var gotTotal int64
+	for _, tb := range b.Extra {
+		got[tb.Schema.Name] = len(tb.Rows)
+		if tb.Schema.Name == "invoices" {
+			for _, r := range tb.Rows {
+				gotTotal += r.(Invoice).Total
+			}
+		}
+	}
+	if got["clients"] != len(doc.Clients) || got["invoices"] != len(doc.Invoices) || got["lines"] != lines || got["payments"] != len(doc.Payments) || got["time"] != len(doc.Time) {
+		t.Fatalf("kept %v, the export has %d clients, %d invoices, %d lines, %d payments, %d time entries", got, len(doc.Clients), len(doc.Invoices), lines, len(doc.Payments), len(doc.Time))
+	}
+	if gotTotal != total || b.HomeCurrency != strings.ToUpper(doc.Settings.Base) {
+		t.Fatalf("totals %d vs %d, base %q", gotTotal, total, b.HomeCurrency)
+	}
+	if err := b.Check(); err != nil {
+		t.Fatal(err)
+	}
+	rep := insp.Report(n, b.Kept)
+	if rep.Verdict != "clean" {
+		t.Fatalf("Invoicing's export carries forbidden content: %v", rep.Flags)
+	}
+	for _, p := range rep.Paths {
+		if p.Kept && (strings.Contains(p.Path, "email") || strings.Contains(p.Path, "address") || strings.Contains(p.Path, "notes") || strings.Contains(p.Path, "attachments")) {
+			t.Fatalf("%s is kept", p.Path)
+		}
+	}
+}
+
+// Invoicing money with more than two decimals is refused, not rounded away.
+func TestInvoicingInexactMoney(t *testing.T) {
+	doc := `{"exported_at":"x","settings":{"base_currency":"EUR"},"clients":[],"invoices":[{"id":1,"issue_date":"2026-11-01","currency":"EUR","subtotal":10.005,"total":10.005,"items":[]}],"payments":[],"time_entries":[]}`
+	b, _, err := Invoicing{}.Read(strings.NewReader(doc), 1<<20, NewInspector())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := b.Check(); err == nil || !strings.Contains(err.Error(), "minor units") {
+		t.Fatalf("check: %v", err)
+	}
+}

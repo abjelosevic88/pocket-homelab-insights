@@ -18,10 +18,6 @@ import (
 // out for its currency.
 func (s *Server) seedDemo(ctx context.Context, uid int64) error {
 	ctx = context.WithoutCancel(ctx)
-	key := fmt.Sprintf("demo:seeded:%d", uid)
-	if _, _, done := s.store.CacheGet(ctx, key); done {
-		return nil
-	}
 	for _, a := range sourceApps {
 		if src, err := s.store.GetSource(ctx, uid, a.slug); err == nil && src.State != store.StateNever && !src.Demo {
 			return nil // real data: no demo
@@ -31,37 +27,66 @@ func (s *Server) seedDemo(ctx context.Context, uid int64) error {
 	if err != nil {
 		return err
 	}
-	g, m := demoBatches(time.Now())
-	for _, b := range []*intake.Batch{g, m} {
-		a, _ := sourceBySlug(b.App)
-		if err := s.store.MarkDemo(ctx, uid, b.App); err != nil {
+	now := time.Now()
+	g, m := demoBatches(now)
+	t, i, err := demoWorkBatches(now)
+	if err != nil {
+		return err
+	}
+	// one key per set, so a box seeded before Time and Invoicing came gets them too
+	sets := []struct {
+		key     string
+		batches []*intake.Batch
+	}{
+		{fmt.Sprintf("demo:seeded:%d", uid), []*intake.Batch{g, m}},
+		{fmt.Sprintf("demo:seeded:work:%d", uid), []*intake.Batch{t, i}},
+	}
+	for _, set := range sets {
+		if _, _, done := s.store.CacheGet(ctx, set.key); done {
+			continue
+		}
+		for _, b := range set.batches {
+			if err := s.seedOne(ctx, u, b); err != nil {
+				return err
+			}
+		}
+		if err := s.store.CachePut(ctx, set.key, "1"); err != nil {
 			return err
-		}
-		id, err := s.store.StartPull(ctx, uid, b.App, "demo")
-		if err != nil {
-			return err
-		}
-		p := &store.Pull{ID: id, UserID: uid, App: b.App, Trigger: "demo", Records: b.Records, DateMin: b.DateMin, DateMax: b.DateMax, Schema: b.Schema, Reason: "invented demo data"}
-		stage, err := s.lake.Stage(ctx, uid, id, b, "")
-		if err != nil {
-			return err
-		}
-		var ferr error
-		finish := func(state, reason string) (*store.Pull, error) {
-			p.State, p.Reason = state, reason
-			_ = s.store.FinishPull(ctx, p)
-			ferr = fmt.Errorf("demo %s: %s", b.App, reason)
-			return p, nil
-		}
-		if _, err := s.publish(ctx, u, a, p, b, stage, s.epochOf(uid, b.App), finish); err != nil {
-			return err
-		}
-		if ferr != nil {
-			return ferr
 		}
 	}
 	s.log.Info("demo data seeded", "user", uid)
-	return s.store.CachePut(ctx, key, "1")
+	return nil
+}
+
+func (s *Server) seedOne(ctx context.Context, u *store.User, b *intake.Batch) error {
+	uid := u.ID
+	a, _ := sourceBySlug(b.App)
+	if err := s.store.MarkDemo(ctx, uid, b.App); err != nil {
+		return err
+	}
+	if err := b.Check(); err != nil {
+		return fmt.Errorf("demo %s: %w", b.App, err)
+	}
+	id, err := s.store.StartPull(ctx, uid, b.App, "demo")
+	if err != nil {
+		return err
+	}
+	p := &store.Pull{ID: id, UserID: uid, App: b.App, Trigger: "demo", Records: b.Records, DateMin: b.DateMin, DateMax: b.DateMax, Schema: b.Schema, Reason: "invented demo data"}
+	stage, err := s.lake.Stage(ctx, uid, id, b, "")
+	if err != nil {
+		return err
+	}
+	var ferr error
+	finish := func(state, reason string) (*store.Pull, error) {
+		p.State, p.Reason = state, reason
+		_ = s.store.FinishPull(ctx, p)
+		ferr = fmt.Errorf("demo %s: %s", b.App, reason)
+		return p, nil
+	}
+	if _, err := s.publish(ctx, u, a, p, b, stage, s.epochOf(uid, b.App), finish); err != nil {
+		return err
+	}
+	return ferr
 }
 
 // demoBatches invents 14 months of one person's car life (deterministic).

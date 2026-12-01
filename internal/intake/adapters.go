@@ -68,11 +68,17 @@ type Batch struct {
 	Costs        []Cost
 	Txs          []Tx
 	Categories   []Category
-	Records      int // rows kept
-	Dropped      int // elements read and skipped (not a cost / not a transaction)
-	DateMin      string
-	DateMax      string
-	Kept         []string // field paths the adapter keeps (for the report)
+	// Extra are the clean tables of the apps added after the first proof
+	// (Time, Invoicing): one generic shape, declared in Schemas.
+	Extra []Table
+	// Inexact lists amounts that had more than two decimals (they cannot be
+	// kept in minor units); a check refuses the batch.
+	Inexact []string
+	Records int // rows kept
+	Dropped int // elements read and skipped (not a cost / not a transaction)
+	DateMin string
+	DateMax string
+	Kept    []string // field paths the adapter keeps (for the report)
 }
 
 // IDs are the record ids of the batch.
@@ -84,7 +90,32 @@ func (b *Batch) IDs() []string {
 	for _, t := range b.Txs {
 		out = append(out, t.RecordID)
 	}
+	for _, t := range b.Extra {
+		if t.Schema.Records {
+			out = append(out, t.IDs...)
+		}
+	}
 	return out
+}
+
+// RecordTables names the batch's tables that hold records (for the
+// snapshot's meta: inventory, compaction, coverage).
+func (b *Batch) RecordTables() (records, dated []string) {
+	switch b.App {
+	case "garage":
+		return []string{"costs"}, []string{"costs"}
+	case "money":
+		return []string{"transactions"}, []string{"transactions"}
+	}
+	for _, t := range b.Extra {
+		if t.Schema.Records {
+			records = append(records, t.Schema.Name)
+		}
+		if t.Schema.Dated {
+			dated = append(dated, t.Schema.Name)
+		}
+	}
+	return records, dated
 }
 
 // Adapter turns one app's export into clean rows.
@@ -96,7 +127,11 @@ type Adapter interface {
 
 // Adapters are the apps Insights can read (adapters follow analyses: the
 // car-cost view needs Garage and Money, nothing else yet).
-var Adapters = map[string]Adapter{"garage": Garage{}, "money": Money{}}
+// Project economics brings Time and Invoicing.
+var Adapters = map[string]Adapter{"garage": Garage{}, "money": Money{}, "time": Time{}, "invoicing": Invoicing{}}
+
+// NeverPulled are apps Insights never asks for and has no adapter for.
+var NeverPulled = []string{"vault", "wallet"}
 
 // SchemaError means the export's format is one Insights does not know.
 type SchemaError struct{ Msg string }
@@ -365,6 +400,13 @@ func (Money) Read(r io.Reader, max int64, insp *Inspector) (*Batch, int64, error
 // readable date is kept but has Date "" and is left out of totals, listed.
 // A failed check stops the publish with a notice.
 func (b *Batch) Check() error {
+	if len(b.Inexact) > 0 {
+		more := ""
+		if len(b.Inexact) > 3 {
+			more = fmt.Sprintf(" and %d more", len(b.Inexact)-3)
+		}
+		return fmt.Errorf("money must be in whole minor units (cents); %s%s %s more than two decimals", strings.Join(b.Inexact[:min(3, len(b.Inexact))], ", "), more, plural(len(b.Inexact), "has", "have"))
+	}
 	seen := map[string]bool{}
 	for _, id := range b.IDs() {
 		if seen[id] {
@@ -412,4 +454,11 @@ func keys(m map[string]bool) string {
 	}
 	sort.Strings(out)
 	return strings.Join(out, ", ")
+}
+
+func plural(n int, one, many string) string {
+	if n == 1 {
+		return one
+	}
+	return many
 }

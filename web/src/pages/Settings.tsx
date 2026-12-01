@@ -2,19 +2,23 @@ import React, { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api, V1 } from '../lib/api'
 import { useApp } from '../lib/app-context'
-import type { APIToken, CarResponse, Settings as SettingsT, User } from '../lib/types'
+import type { APIToken, CarResponse, ModelsResponse, PrivacyResponse, Settings as SettingsT, StepResult, StorageResponse, User } from '../lib/types'
+import { APP_NAME } from '../lib/insights'
 import { DATE_FORMATS, TIME_FORMATS, fmtBytes, fmtDateTime, type DateFormat, type TimeFormat } from '../lib/format'
 import { Avatar, Confirm, CoreHint, Field, Loading, Modal, Segmented, SettingRow, Switch, Tabs, useAsync, useIsMobile, useToast } from '../pocket-ui/ui'
 import { Icon } from '../components/icons'
 import { Select } from '../pocket-ui/Select'
 import { ShortcutsSheet } from '../components/ShortcutsSheet'
 
-type TabId = 'general' | 'pulls' | 'car' | 'notifications' | 'profile' | 'people' | 'tokens' | 'data' | 'about'
+type TabId = 'general' | 'pulls' | 'car' | 'privacy' | 'models' | 'storage' | 'notifications' | 'profile' | 'people' | 'tokens' | 'data' | 'about'
 
 const TABS: { id: TabId; label: string; icon: string; sub: string }[] = [
   { id: 'general', label: 'General', icon: 'sliders', sub: 'The name of this box, and how dates and times look.' },
   { id: 'pulls', label: 'Pulls', icon: 'refresh', sub: 'When Insights reads your linked apps, and how much it may take in one go.' },
   { id: 'car', label: 'Car costs', icon: 'wrench', sub: 'Which Pocket Money categories count as car costs.' },
+  { id: 'privacy', label: 'Privacy', icon: 'lock', sub: 'The privacy tier of each linked app, and of every view made from them.' },
+  { id: 'models', label: 'Models & checks', icon: 'database', sub: 'The built-in steps that clean and join your data, and the checks after each one.' },
+  { id: 'storage', label: 'Storage & history', icon: 'archive', sub: 'How much Insights holds for you, how long history is kept, and what each pull changed.' },
   { id: 'notifications', label: 'Notifications', icon: 'bell', sub: 'Where notices go when a pull fails a check or a link is switched off.' },
   { id: 'profile', label: 'Profile', icon: 'user', sub: 'Your name, email and password.' },
   { id: 'people', label: 'People', icon: 'users', sub: 'Everyone who has an account on this box.' },
@@ -60,6 +64,9 @@ export default function Settings() {
             {tab === 'general' && <General />}
             {tab === 'pulls' && <Pulls />}
             {tab === 'car' && <CarCategories />}
+            {tab === 'privacy' && <Privacy />}
+            {tab === 'models' && <Models />}
+            {tab === 'storage' && <Storage />}
             {tab === 'notifications' && <Notifications />}
             {tab === 'profile' && <Profile />}
             {tab === 'people' && <Users />}
@@ -296,7 +303,11 @@ function Tokens() {
           <div><dt><code>GET /views/car-costs?from=&amp;to=</code></dt><dd className="muted">The car-cost view: confirmed, to review, left out, each with its records.</dd></div>
           <div><dt><code>GET /coverage?days=91</code></dt><dd className="muted">Records per app per day, and which days are complete, stale or hidden.</dd></div>
           <div><dt><code>GET /sources</code></dt><dd className="muted">Your linked apps, their state and last pull.</dd></div>
-          <div><dt><code>GET /queue</code></dt><dd className="muted">Possible duplicates waiting for you.</dd></div>
+          <div><dt><code>GET /queue</code></dt><dd className="muted">Possible duplicates waiting for you (car costs and work sessions).</dd></div>
+          <div><dt><code>GET /views/projects?from=&amp;to=</code></dt><dd className="muted">Project economics: hours, invoiced, paid and the effective rate, per client and invoice.</dd></div>
+          <div><dt><code>GET /timeline?from=&amp;to=&amp;app=</code></dt><dd className="muted">Everything from every linked app, in time order.</dd></div>
+          <div><dt><code>GET /readiness</code></dt><dd className="muted">Whether each view can be trusted, and what is missing.</dd></div>
+          <div><dt><code>GET /measures</code></dt><dd className="muted">The counting rule of every measure.</dd></div>
         </dl>
       </Section>
     </div>
@@ -311,7 +322,7 @@ function Data() {
         <p className="muted">A consistent copy of the SQLite database (<code>VACUUM INTO</code>): links, reviews, settings and the record of every pull. The Parquet snapshots are not in it; they are copies of your apps and come back with the next pull. After a restore, Insights hides everything until Pocket Core and a fresh pull confirm what is still allowed and still exists.</p>
         <a className="btn primary" href={`${V1}/backup`}><Icon name="download" size={15} />Download database</a>
       </Section>}
-      <Section title="Export" icon="archive" sub="Your own work in Insights as JSON: your reviews (same / separate) and your car categories. The records themselves live in their apps.">
+      <Section title="Export" icon="archive" sub="Your own work in Insights as JSON: your reviews (same / separate), the clients you chose for Pocket Time projects, your privacy tiers and your car categories. The records themselves live in their apps.">
         <div className="row wrap"><a className="btn" href={`${V1}/export.json`}><Icon name="download" size={15} />Export JSON</a></div>
       </Section>
     </div>
@@ -362,6 +373,107 @@ function About() {
       </div>
       <p className="muted small">Open source (MIT). Part of the Pocket apps. Insights only reads; it never changes anything in your other apps. AI is not used.</p>
       {keys && <ShortcutsSheet onClose={() => setKeys(false)} />}
+    </div>
+  )
+}
+
+// ---- privacy tiers ----
+
+function Privacy() {
+  const { toast } = useToast()
+  const { data, error, reload } = useAsync(() => api.get<PrivacyResponse>(`${V1}/privacy`), [])
+  if (error) return <div className="callout danger"><Icon name="alert" size={15} /><span>{error}</span></div>
+  if (!data) return <Loading />
+  const save = async (app: string, tier: string) => {
+    try { await api.put(`${V1}/privacy`, { app, tier }); toast('Saved'); reload() } catch (e) { toast((e as Error).message, 'err') }
+  }
+  return (
+    <div className="stack loose">
+      <div className="callout info"><Icon name="info" size={15} /><span>{data.note}</span></div>
+      <Section title="Linked apps" icon="lock" sub="Each app has a tier. A table, view or result gets the strictest tier of the tables it reads: one Tier C input makes the whole view Tier C.">
+        {data.apps.map(a => (
+          <SettingRow key={a.app} title={a.name} help={`${data.meaning[a.tier]}${a.tier !== a.default ? ` (default ${a.default})` : ''}`}>
+            <Segmented size="sm" value={a.tier} onChange={t => save(a.app, t)} options={['A', 'B', 'C'].map(t => ({ value: t, label: t, title: data.meaning[t] }))} />
+          </SettingRow>
+        ))}
+      </Section>
+      <Section title="Views" icon="layers" sub="Worked out from the tables each view reads, along the model graph.">
+        <dl className="set-dl">{data.views.map(v => <div key={v.name}><dt>{v.name}</dt><dd><span className={`tier-badge t${v.tier}`}>Tier {v.tier}</span> <span className="muted small">{data.meaning[v.tier]}</span></dd></div>)}</dl>
+      </Section>
+      <Section title="Never pulled" icon="eye-off" sub="These are never linked, so nothing from them ever crosses to Insights. This cannot be changed.">
+        <p className="muted">{data.never.map(n => 'Pocket ' + n.charAt(0).toUpperCase() + n.slice(1)).join(', ')}; and file contents and message bodies from any app (an export that carries them is refused until it can be read through a route that filters at the source).</p>
+      </Section>
+    </div>
+  )
+}
+
+// ---- models and checks ----
+
+function Models() {
+  const { toast } = useToast()
+  const [rebuild, setRebuild] = useState(0)
+  const { data, error } = useAsync(() => api.get<ModelsResponse>(`${V1}/models${rebuild ? '?rebuild=1' : ''}`), [rebuild])
+  if (error) return <div className="callout danger"><Icon name="alert" size={15} /><span>{error}</span></div>
+  if (!data) return <Loading label="Building…" />
+  const apps = Object.keys(data.apps || {})
+  return (
+    <div className="stack loose">
+      <div className={`callout ${data.ok ? 'info' : 'danger'}`}><Icon name={data.ok ? 'check-circle' : 'alert'} size={15} />
+        <span>{data.ok ? `Every check passed. Built ${fmtDateTime(data.run.finished_at)} in ${data.ms} ms from ${apps.length ? apps.map(a => APP_NAME[a] || a).join(', ') : 'no linked app'}.` : `A check failed: ${(data.failures || []).join('; ')}. Views that read it say so instead of showing a number.`}</span></div>
+      <Section title="Steps" icon="database" sub="SQL steps that run in order whenever your data changes (a pull, a deletion, a link switched off, a choice you made). Each is checked before anything reads it." actions={<button type="button" className="btn sm" onClick={() => { setRebuild(n => n + 1); toast('Building again…') }}><Icon name="refresh" size={14} />Build again</button>}>
+        {data.steps.map(st => <StepRow key={st.name} st={st} />)}
+      </Section>
+      <Section title="Clean tables" icon="layers" sub="One per app and kind of record, written by the adapters: only the declared fields, without deleted records.">
+        {data.sources.map(st => <StepRow key={st.name} st={st} />)}
+      </Section>
+    </div>
+  )
+}
+
+function StepRow({ st }: { st: StepResult }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="model-step">
+      <div className="row">
+        <code>{st.name}</code>
+        <span className={`dot ${st.state === 'ok' ? 'ok' : st.state === 'empty' ? 'off' : 'warn'}`} title={st.state} />
+        <span className="muted small grow">{st.state === 'empty' ? 'not linked: empty' : st.state === 'ok' ? `${st.rows.toLocaleString()} rows` : st.state}{st.error ? ` · ${st.error}` : ''}</span>
+        <span className={`tier-badge t${st.tier}`}>Tier {st.tier}</span>
+        {st.doc && <button type="button" className="btn ghost icon-only sm" onClick={() => setOpen(!open)} aria-label="What it is"><Icon name={open ? 'chevron-up' : 'chevron-down'} size={14} /></button>}
+      </div>
+      {open && <p className="muted small mt">{st.doc}{st.reads && st.reads.length ? ` Reads: ${st.reads.join(', ')}.` : ''}</p>}
+      {st.checks.length > 0 && <div className="checks">{st.checks.map((c, i) => <span key={i} className={`check-pill ${c.ok ? '' : c.warn ? 'warnp' : 'bad'}`} title={c.detail || ''}>{c.ok ? '✓' : '✗'} {c.doc}{!c.ok && c.detail ? `: ${c.detail}` : ''}</span>)}</div>}
+    </div>
+  )
+}
+
+// ---- storage and history ----
+
+function Storage() {
+  const { data, error } = useAsync(() => api.get<StorageResponse>(`${V1}/storage`), [])
+  if (error) return <div className="callout danger"><Icon name="alert" size={15} /><span>{error}</span></div>
+  if (!data) return <Loading />
+  const pct = data.cap > 0 ? Math.min(100, (data.used / data.cap) * 100) : 0
+  return (
+    <div className="stack loose">
+      <Section title="Space" icon="archive" sub={`Your snapshots and derived results. The limit for each person is ${fmtBytes(data.cap)} (DISK_CAP_BYTES).`}>
+        <div className={`meter ${pct > 80 ? 'hot' : ''}`}><i style={{ width: `${Math.max(1, pct)}%` }} /></div>
+        <p className="muted small mt">{fmtBytes(data.used)} of {fmtBytes(data.cap)} ({pct.toFixed(pct < 1 ? 2 : 0)}%). Near the limit you get a notice naming the apps that use the most; past it, old snapshots are thinned first, then a pull is not kept.</p>
+        <table className="table compact mt"><tbody>{data.apps.map(a => <tr key={a.app}><td>{a.name}</td><td className="muted">{a.snapshots.length ? `${a.snapshots.length} ${a.snapshots.length === 1 ? 'snapshot' : 'snapshots'}${a.snapshots.length ? `, ${a.snapshots[0].day} to ${a.snapshots[a.snapshots.length - 1].day}` : ''}` : ''}</td><td className="num">{fmtBytes(a.bytes)}</td></tr>)}</tbody></table>
+      </Section>
+      <Section title="History" icon="calendar" sub="Dated snapshots are kept so later analyses can be tested honestly on what was known at the time.">
+        <dl className="set-dl">
+          <div><dt>Daily snapshots</dt><dd>the last of each day for {data.retention.daily_days} days</dd></div>
+          <div><dt>Monthly snapshots</dt><dd>{data.retention.monthly_months ? `the last of each month for ${data.retention.monthly_months} months` : 'the last of each month, for ever'}</dd></div>
+          <div><dt>Change lists</dt><dd>what each pull added and removed, for {data.retention.change_days} days</dd></div>
+          <div><dt>Deleted records</dt><dd>hidden at once from every snapshot; compaction {data.retention.compaction}</dd></div>
+        </dl>
+      </Section>
+      <Section title="Recent changes" icon="activity" sub="What each published pull added and removed.">
+        {data.changes.length === 0 ? <p className="muted">No pulls yet.</p> : <table className="table compact"><thead><tr><th>Day</th><th>App</th><th className="num">Added</th><th className="num">Removed</th><th className="num">Records</th></tr></thead><tbody>
+          {data.changes.map(c => <tr key={c.id}><td>{c.day}</td><td>{APP_NAME[c.app] || c.app}</td><td className="num" title={c.added_ids.slice(0, 20).join(', ')}>{c.added ? `+${c.added}` : '—'}</td><td className="num" title={c.deleted_ids.slice(0, 20).join(', ')}>{c.deleted ? `−${c.deleted}` : '—'}</td><td className="num">{c.total.toLocaleString()}</td></tr>)}
+        </tbody></table>}
+      </Section>
     </div>
   )
 }

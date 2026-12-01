@@ -1,4 +1,4 @@
-// README screenshots and a browser smoke test, against a demo instance (DEMO_DATA=true invents a Garage and a Money):
+// README screenshots and a browser smoke test, against a demo instance (DEMO_DATA=true invents a Garage, a Money, a Pocket Time and an Invoicing):
 //
 //   DATA_DIR=/tmp/insights-demo DEMO_DATA=true ADMIN_EMAIL=demo@example.com ADMIN_PASSWORD=demodemo1 ADMIN_NAME=Maya PORT=18306 ./pocket-insights
 //   CDP=http://127.0.0.1:19271 BASE=http://127.0.0.1:18306 node scripts/screenshots.mjs   # any Chrome with remote debugging
@@ -51,11 +51,24 @@ async function shot(page, name) { if (shots) await page.screenshot({ path: dir +
   await shot(page, 'desktop-car-costs')
   await go(page, '/car-costs?part=review')
   await shot(page, 'desktop-review')
+  await go(page, '/projects')
+  assert.ok((await page.content()).includes('Effective hourly rate'), 'Project economics shows its numbers')
+  await shot(page, 'desktop-projects')
+  await go(page, '/projects?part=invoices')
+  await shot(page, 'desktop-projects-invoices')
+  await go(page, '/timeline')
+  assert.ok((await page.content()).includes('Also in'), 'The timeline shows a shared-id record once')
+  await shot(page, 'desktop-timeline')
   await go(page, '/coverage')
   await shot(page, 'desktop-coverage')
   await go(page, '/sources')
   await shot(page, 'desktop-sources')
-  for (const p of ['/review', '/car-costs?part=left', '/car-costs?part=reviewed&range=all', '/settings/car', '/settings/pulls', '/settings/about']) await go(page, p, 600)
+  await go(page, '/settings/models')
+  assert.ok((await page.content()).includes('work_sessions'), 'Models list their steps')
+  await shot(page, 'desktop-models')
+  await go(page, '/settings/privacy')
+  await shot(page, 'desktop-privacy')
+  for (const p of ['/review', '/car-costs?part=left', '/car-costs?part=reviewed&range=all', '/projects?part=review', '/projects?part=left', '/projects?part=projects', '/projects?part=sessions', '/settings/storage', '/settings/car', '/settings/pulls', '/settings/about']) await go(page, p, 600)
   await ctx.close()
 }
 
@@ -66,6 +79,10 @@ async function shot(page, name) { if (shots) await page.screenshot({ path: dir +
   await shot(page, 'phone-home')
   await go(page, '/car-costs')
   await shot(page, 'phone-car-costs')
+  await go(page, '/projects')
+  await shot(page, 'phone-projects')
+  await go(page, '/timeline')
+  await shot(page, 'phone-timeline')
   await go(page, '/review')
   await shot(page, 'phone-review')
   await go(page, '/coverage')

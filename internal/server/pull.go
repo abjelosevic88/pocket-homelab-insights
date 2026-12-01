@@ -152,6 +152,10 @@ func (s *Server) publish(ctx context.Context, u *store.User, a sourceApp, p *sto
 		return finish(store.StateMissing, why)
 	}
 	known, _ := s.knownIDs(ctx, u.ID, app)
+	if why := s.diskRoom(ctx, u.ID, app, stage); why != "" {
+		_ = s.lake.Remove(stage)
+		return finish(store.StateMissing, why)
+	}
 	rel, err := s.lake.Promote(stage)
 	if err != nil {
 		_ = s.lake.Remove(stage)
@@ -174,8 +178,11 @@ func (s *Server) publish(ctx context.Context, u *store.User, a sourceApp, p *sto
 	if len(res.Deleted) > 0 {
 		s.log.Info("pull: records gone from the app, tombstoned", "user", u.ID, "app", app, "n", len(res.Deleted))
 		s.compact(ctx, u.ID, app)
+		// derived results that used them are out of date at once
+		s.dropModels(ctx, u.ID)
 	}
 	s.retain(ctx, u.ID, app)
+	s.rebuildSoon(u.ID)
 	s.log.Info("pull", "user", u.ID, "app", app, "state", "complete", "records", p.Records, "bytes", p.Bytes, "deleted", len(res.Deleted))
 	return p, nil
 }
@@ -206,31 +213,42 @@ func (s *Server) knownIDs(ctx context.Context, uid int64, app string) ([]string,
 
 // ---- history: which snapshots are kept ----
 
-// retain keeps the latest snapshot of each day for 30 days and the latest of
-// each month before that (dated snapshots for honest backtests later).
+// retain keeps the latest snapshot of each day for RETAIN_DAILY_DAYS (30)
+// and the latest of each month before that for RETAIN_MONTHS (24; 0 = all),
+// dated snapshots for honest backtests later. The current one always stays.
 func (s *Server) retain(ctx context.Context, uid int64, app string) {
 	snaps, err := s.store.ListSnapshots(ctx, uid, app)
 	if err != nil || len(snaps) < 2 {
 		return
 	}
 	src, _ := s.store.GetSource(ctx, uid, app)
-	cut := store.AddDays(store.Today(), -30)
+	days := s.cfg.RetainDays
+	if days < 1 {
+		days = 30
+	}
+	cut := store.AddDays(store.Today(), -days)
+	oldest := ""
+	if s.cfg.RetainMonths > 0 {
+		oldest = store.AddDays(store.Today(), -days-31*s.cfg.RetainMonths)[:7]
+	}
 	keep := map[string]int64{} // bucket → newest snapshot id
-	for _, sn := range snaps {
-		b := sn.Day
+	bucket := func(sn store.Snapshot) string {
 		if sn.Day < cut {
-			b = sn.Day[:7]
+			if oldest != "" && sn.Day[:7] < oldest {
+				return "" // past the monthly history: not kept
+			}
+			return sn.Day[:7]
 		}
-		if sn.ID > keep[b] {
+		return sn.Day
+	}
+	for _, sn := range snaps {
+		if b := bucket(sn); b != "" && sn.ID > keep[b] {
 			keep[b] = sn.ID
 		}
 	}
 	for _, sn := range snaps {
-		b := sn.Day
-		if sn.Day < cut {
-			b = sn.Day[:7]
-		}
-		if keep[b] == sn.ID || (src != nil && src.SnapshotID != nil && *src.SnapshotID == sn.ID) {
+		b := bucket(sn)
+		if (b != "" && keep[b] == sn.ID) || (src != nil && src.SnapshotID != nil && *src.SnapshotID == sn.ID) {
 			continue
 		}
 		fl := s.fileLock(uid, app)
@@ -292,6 +310,15 @@ func (s *Server) sweepOrphans(ctx context.Context) error {
 	known := map[string]bool{}
 	for _, sn := range snaps {
 		known[filepath.Clean(sn.Dir)] = true
+	}
+	runs, err := s.store.ModelRuns(ctx, 0)
+	if err != nil {
+		return err
+	}
+	for _, r := range runs {
+		if r.Dir != "" {
+			known[filepath.Clean(r.Dir)] = true
+		}
 	}
 	dirs, err := s.lake.Folders()
 	if err != nil {

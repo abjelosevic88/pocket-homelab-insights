@@ -12,6 +12,8 @@ export function Sidebar({ onNavigate, counts, onPull }: { onNavigate: () => void
   const nav: { to: string; label: string; icon: string; end?: boolean; count?: string }[] = [
     { to: '/', label: 'Overview', icon: 'home', end: true },
     { to: '/car-costs', label: 'Car costs', icon: 'wrench' },
+    { to: '/projects', label: 'Projects', icon: 'receipt' },
+    { to: '/timeline', label: 'Timeline', icon: 'activity' },
     { to: '/review', label: 'Review', icon: 'review', count: counts?.pending ? String(counts.pending) : undefined },
     { to: '/coverage', label: 'Coverage', icon: 'calendar' },
     { to: '/sources', label: 'Linked apps', icon: 'layers' },

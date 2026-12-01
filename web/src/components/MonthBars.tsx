@@ -19,7 +19,9 @@ function useWidth(fallback: number) {
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
-export function MonthBars({ months, currency, height = 190 }: { months: Month[]; currency: string; height?: number }) {
+export function MonthBars({ months, currency, height = 190, fmt, fmtShort, label = 'Car costs by month', words = ['confirmed', 'to review'] }: { months: Month[]; currency: string; height?: number; fmt?: (n: number) => string; fmtShort?: (n: number) => string; label?: string; words?: [string, string] }) {
+  const long = fmt || ((n: number) => money(n, currency))
+  const short = fmtShort || ((n: number) => moneyShort(n, currency))
   const [ref, W] = useWidth(600)
   const [hover, setHover] = useState<number | null>(null)
   const L = 46, R = 8, T = 10, B = 24
@@ -38,11 +40,11 @@ export function MonthBars({ months, currency, height = 190 }: { months: Month[];
   }, [months, W, H])
   return (
     <div className="chart" ref={ref} style={{ position: 'relative' }}>
-      <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label="Car costs by month">
+      <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label={label}>
         {geo.ticks.map(t => (
           <g key={t}>
             <line className="grid" x1={L} x2={W - R} y1={geo.y(t)} y2={geo.y(t)} />
-            <text className="tick" x={L - 6} y={geo.y(t) + 4} textAnchor="end">{moneyShort(t, currency)}</text>
+            <text className="tick" x={L - 6} y={geo.y(t) + 4} textAnchor="end">{short(t)}</text>
           </g>
         ))}
         <defs>
@@ -69,8 +71,8 @@ export function MonthBars({ months, currency, height = 190 }: { months: Month[];
       {hover !== null && months[hover] && (
         <div className="chart-tip" style={{ left: Math.min(W - 90, Math.max(90, L + hover * geo.slot + geo.slot / 2)), top: 0 }}>
           <b>{MON[Number(months[hover].month.slice(5)) - 1]} {months[hover].month.slice(0, 4)}</b>
-          <span>{money(months[hover].confirmed, currency)} confirmed</span>
-          {months[hover].unresolved > 0 && <span>+ {money(months[hover].unresolved, currency)} to review</span>}
+          <span>{long(months[hover].confirmed)} {words[0]}</span>
+          {months[hover].unresolved > 0 && <span>+ {long(months[hover].unresolved)} {words[1]}</span>}
         </div>
       )}
     </div>

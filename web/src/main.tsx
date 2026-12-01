@@ -12,6 +12,8 @@ import { ErrorBoundary } from './pocket-ui/ErrorBoundary'
 import Login from './pages/Login'
 import Home from './pages/Home'
 import CarCosts from './pages/CarCosts'
+import Projects from './pages/Projects'
+import Timeline from './pages/Timeline'
 import Review from './pages/Review'
 import Coverage from './pages/Coverage'
 import Sources from './pages/Sources'
@@ -35,6 +37,8 @@ function App() {
       <Route element={<Gate><ErrorBoundary where="insights"><Layout /></ErrorBoundary></Gate>}>
         <Route path="/" element={<Home />} />
         <Route path="/car-costs" element={<CarCosts />} />
+        <Route path="/projects" element={<Projects />} />
+        <Route path="/timeline" element={<Timeline />} />
         <Route path="/review" element={<Review />} />
         <Route path="/coverage" element={<Coverage />} />
         <Route path="/sources" element={<Sources />} />

@@ -63,3 +63,39 @@ export interface Inspection {
   verdict: 'clean' | 'forbidden'; at: string
   report: { verdict: string; bytes: number; note: string; paths: { path: string; kind: string; count: number; max_len?: number; kept: boolean }[]; flags: { path: string; reason: string; len: number }[] }
 }
+
+// ---- stage 2: readiness, counting rules, project economics, timeline ----
+
+export interface ReadinessItem { ok: boolean; need: boolean; text: string }
+export interface Readiness { id: string; name: string; path: string; state: 'ready' | 'thin' | 'not_ready'; missing?: string; items: ReadinessItem[]; from?: string; to?: string; days: number }
+
+export interface Rule { id: string; name: string; view: string; grain: string; date: string; currency: string; trace: string; joins: string; confirmed: string; unresolved: string; left_out: string; reads: string[] }
+
+export interface WorkLine { key: string; app: 'time' | 'invoicing'; date: string; title: string; detail: string; client: string; project: string; minutes: number; billed?: string; url: string; note?: string; with?: WorkLine[] }
+export interface WorkPair { key: string; time: WorkLine; invoicing: WorkLine; minutes: number; outcome: '' | 'same' | 'separate' }
+export interface InvoiceLine { key: string; number: string; date: string; client: string; status: string; net: number; gross: number; paid: number; original?: string; minutes: number; sessions: number; rate: number; url: string; note?: string }
+export interface ClientRow { key: string; name: string; url: string; no_client?: boolean; minutes: number; billed_minutes: number; unbilled_minutes: number; invoiced: number; gross: number; paid: number; invoices: number; sessions: number; rate: number; rate_minutes: number; projects: { name: string; minutes: number }[] }
+export interface WorkMonth { month: string; minutes: number; unresolved: number; invoiced: number; paid: number }
+export interface ProjectRow { record_id: string; project_id: number; name: string; time_client: string; billable: boolean; archived: boolean; path: string; chosen: string; suggested: string; suggested_why: string; minutes: number; sessions: number; client: string }
+export interface ProjectView {
+  currency: string; from: string; to: string
+  minutes: number; unresolved_minutes: number; billed_minutes: number; unbilled_minutes: number
+  invoiced: number; gross: number; paid: number; outstanding: number; rate: number; rate_minutes: number; rate_invoiced: number
+  left_out: number; other_minutes: number; other_sessions: number
+  clients: ClientRow[]; invoices: InvoiceLine[]; lines: WorkLine[]; pending: WorkPair[]; decided: WorkPair[]; excluded: WorkLine[]; excluded_invoices: InvoiceLine[]
+  months: WorkMonth[]; projects: ProjectRow[]
+  parts: { in_both: number; invoicing_only: number; time_only: number; same_by_review: number }
+}
+export interface ProjectResponse { available: boolean; readiness: Readiness; blocked?: Blocked[]; sources: Stamp[]; view?: ProjectView; rules: Rule[]; tier: string; all_clients?: { record_id: string; name: string; archived: boolean }[] }
+
+export interface TimelineItem { key: string; app: string; record_id: string; date: string; ts: string; title: string; detail: string; kind: string; amount: number | null; currency: string; minutes: number | null; url: string; group_key: string; with?: TimelineItem[] }
+export interface TimelineResponse { available: boolean; from: string; to: string; readiness: Readiness; tier: string; days?: { date: string; items: TimelineItem[] }[]; counts?: Record<string, number>; things?: number; blocked?: Blocked[] }
+
+export interface CheckResult { kind: string; col?: string; where?: string; of?: string; warn?: boolean; doc: string; ok: boolean; bad: number; detail?: string }
+export interface StepResult { name: string; layer: string; doc?: string; reads?: string[]; state: string; rows: number; ms: number; error?: string; checks: CheckResult[]; tier: string; apps: string[] }
+export interface ModelsResponse { run: { id: number; state: string; started_at: string; finished_at: string; fingerprint: string }; version: string; ok: boolean; ms: number; sources: StepResult[]; steps: StepResult[]; failures: string[] | null; apps: Record<string, boolean> }
+
+export interface PrivacyResponse { apps: { app: string; name: string; tier: string; default: string }[]; views: { name: string; tier: string }[]; never: string[]; meaning: Record<string, string>; note: string }
+
+export interface Change { id: number; app: string; pull_id: number; day: string; added: number; deleted: number; total: number; added_ids: string[]; deleted_ids: string[]; at: string }
+export interface StorageResponse { used: number; cap: number; apps: { app: string; name: string; bytes: number; snapshots: Snapshot[] }[]; changes: Change[]; retention: { daily_days: number; monthly_months: number; change_days: number; compaction: string } }

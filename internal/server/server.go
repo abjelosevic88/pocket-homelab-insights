@@ -245,8 +245,10 @@ func (s *Server) janitor(ctx context.Context) {
 			s.schedule(ctx)
 		case <-first.C:
 			s.compactAll(ctx)
+			s.housekeeping(ctx)
 		case <-hour.C:
 			s.compactAll(ctx)
+			s.housekeeping(ctx)
 		}
 	}
 }

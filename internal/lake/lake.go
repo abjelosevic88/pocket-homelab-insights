@@ -94,6 +94,13 @@ type Meta struct {
 	DateMax      string `json:"date_max"`
 	// PublicURL is where the app's pages open for this person (record links).
 	PublicURL string `json:"public_url"`
+	// Tables are the snapshot's record tables (inventory, tombstones,
+	// compaction) and Dated those counted in the coverage calendar. Empty in
+	// the first-proof snapshots (Garage: costs, Money: transactions).
+	Tables []string `json:"tables,omitempty"`
+	Dated  []string `json:"dated,omitempty"`
+	// Files are every Parquet file of the snapshot, by table name.
+	Files []string `json:"files,omitempty"`
 }
 
 // Dir is a snapshot folder relative to the root.
@@ -109,9 +116,11 @@ func (l *Lake) abs(rel string) (string, error) {
 	return p, nil
 }
 
-var costCols = `{app:'VARCHAR', record_id:'VARCHAR', date:'VARCHAR', path:'VARCHAR', kind:'VARCHAR', vehicle_id:'BIGINT', vehicle:'VARCHAR', title:'VARCHAR', amount:'BIGINT', currency:'VARCHAR', money_tx_id:'BIGINT', updated_at:'VARCHAR'}`
-var txCols = `{app:'VARCHAR', record_id:'VARCHAR', date:'VARCHAR', path:'VARCHAR', kind:'VARCHAR', amount:'BIGINT', currency:'VARCHAR', amount_home:'BIGINT', category_id:'BIGINT', category:'VARCHAR', payee:'VARCHAR', description:'VARCHAR', source:'VARCHAR', external_id:'VARCHAR', updated_at:'VARCHAR'}`
-var catCols = `{id:'BIGINT', parent_id:'BIGINT', name:'VARCHAR', kind:'VARCHAR'}`
+var (
+	costCols = intake.Schemas["garage_costs"].DuckColumns()
+	txCols   = intake.Schemas["money_transactions"].DuckColumns()
+	catCols  = intake.Schemas["money_categories"].DuckColumns()
+)
 
 // Stage writes a batch into a staging folder and returns it (relative). The
 // caller promotes it with Promote once the grant is checked, or drops it.
@@ -183,10 +192,29 @@ func (l *Lake) Stage(ctx context.Context, uid int64, pullID int64, b *intake.Bat
 			return "", err
 		}
 	default:
-		return "", fmt.Errorf("lake: no layout for %s", b.App)
+		if len(b.Extra) == 0 {
+			return "", fmt.Errorf("lake: no layout for %s", b.App)
+		}
+		for _, t := range b.Extra {
+			rows := t.Rows
+			if err := write(t.Schema.Name, t.Schema.DuckColumns(), func(enc *json.Encoder) error {
+				for i := range rows {
+					if err := enc.Encode(rows[i]); err != nil {
+						return err
+					}
+				}
+				return nil
+			}); err != nil {
+				return "", err
+			}
+		}
 	}
 	meta := Meta{App: b.App, Schema: b.Schema, AppVersion: b.AppVersion, ExportedAt: b.ExportedAt, HomeCurrency: b.HomeCurrency,
 		Records: b.Records, DateMin: b.DateMin, DateMax: b.DateMax, PublicURL: publicURL}
+	meta.Tables, meta.Dated = b.RecordTables()
+	for _, sc := range intake.SchemasOf(b.App) {
+		meta.Files = append(meta.Files, sc.Name)
+	}
 	mb, _ := json.MarshalIndent(meta, "", "  ")
 	if err := os.WriteFile(filepath.Join(dir, "meta.json"), mb, 0o640); err != nil {
 		return "", err
@@ -278,26 +306,63 @@ func tableFor(app string) string {
 	return "transactions"
 }
 
+// recordTables are a snapshot's record tables (from its meta; the
+// first-proof snapshots have one).
+func (l *Lake) recordTables(rel, app string) []string {
+	if m, err := l.ReadMeta(rel); err == nil && len(m.Tables) > 0 {
+		return m.Tables
+	}
+	return []string{tableFor(app)}
+}
+
+func (l *Lake) datedTables(rel, app string) []string {
+	if m, err := l.ReadMeta(rel); err == nil && len(m.Tables) > 0 {
+		return m.Dated
+	}
+	return []string{tableFor(app)}
+}
+
+// File is the absolute path of one table of a snapshot ("" when the
+// snapshot has no such file).
+func (l *Lake) File(rel, table string) string {
+	p, err := l.abs(rel)
+	if err != nil {
+		return ""
+	}
+	f := filepath.Join(p, table+".parquet")
+	if _, err := os.Stat(f); err != nil {
+		return ""
+	}
+	return f
+}
+
 // IDs reads the record ids of a snapshot.
 func (l *Lake) IDs(ctx context.Context, rel, app string) ([]string, error) {
 	p, err := l.abs(rel)
 	if err != nil {
 		return nil, err
 	}
-	rows, err := l.db.QueryContext(ctx, `SELECT record_id FROM read_parquet(`+lit(filepath.Join(p, tableFor(app)+".parquet"))+`)`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
 	var out []string
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
+	for _, t := range l.recordTables(rel, app) {
+		rows, err := l.db.QueryContext(ctx, `SELECT record_id FROM read_parquet(`+lit(filepath.Join(p, t+".parquet"))+`)`)
+		if err != nil {
 			return nil, err
 		}
-		out = append(out, id)
+		for rows.Next() {
+			var id string
+			if err := rows.Scan(&id); err != nil {
+				rows.Close()
+				return nil, err
+			}
+			out = append(out, id)
+		}
+		err = rows.Err()
+		rows.Close()
+		if err != nil {
+			return nil, err
+		}
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 // Costs reads Garage cost rows from a snapshot, without the tombstoned ids.
@@ -386,22 +451,29 @@ func (l *Lake) DayCounts(ctx context.Context, rel, app string, hide []string, fr
 	if err != nil {
 		return nil, err
 	}
-	rows, err := l.db.QueryContext(ctx, `SELECT date, count(*) FROM read_parquet(`+lit(filepath.Join(p, tableFor(app)+".parquet"))+`)
-		WHERE NOT list_contains(?::VARCHAR[], record_id) AND date >= ? AND date <= ? GROUP BY date`, nonNil(hide), from, to)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
 	out := map[string]int{}
-	for rows.Next() {
-		var d string
-		var n int
-		if err := rows.Scan(&d, &n); err != nil {
+	for _, t := range l.datedTables(rel, app) {
+		rows, err := l.db.QueryContext(ctx, `SELECT date, count(*) FROM read_parquet(`+lit(filepath.Join(p, t+".parquet"))+`)
+		WHERE NOT list_contains(?::VARCHAR[], record_id) AND date >= ? AND date <= ? GROUP BY date`, nonNil(hide), from, to)
+		if err != nil {
 			return nil, err
 		}
-		out[d] = n
+		for rows.Next() {
+			var d string
+			var n int
+			if err := rows.Scan(&d, &n); err != nil {
+				rows.Close()
+				return nil, err
+			}
+			out[d] += n
+		}
+		err = rows.Err()
+		rows.Close()
+		if err != nil {
+			return nil, err
+		}
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 // Compact rewrites a snapshot's Parquet files without the given ids, so a
@@ -415,29 +487,57 @@ func (l *Lake) Compact(ctx context.Context, rel, app string, drop []string) (int
 	if err != nil {
 		return 0, err
 	}
-	file := filepath.Join(p, tableFor(app)+".parquet")
-	var n int
-	if err := l.db.QueryRowContext(ctx, `SELECT count(*) FROM read_parquet(`+lit(file)+`) WHERE list_contains(?::VARCHAR[], record_id)`, drop).Scan(&n); err != nil {
-		return 0, err
+	total := 0
+	for _, t := range l.recordTables(rel, app) {
+		file := filepath.Join(p, t+".parquet")
+		var n int
+		if err := l.db.QueryRowContext(ctx, `SELECT count(*) FROM read_parquet(`+lit(file)+`) WHERE list_contains(?::VARCHAR[], record_id)`, drop).Scan(&n); err != nil {
+			return total, err
+		}
+		if n == 0 {
+			continue
+		}
+		tmp := file + ".compact"
+		if _, err := l.db.ExecContext(ctx, `COPY (SELECT * FROM read_parquet(`+lit(file)+`) WHERE NOT list_contains(?::VARCHAR[], record_id)) TO `+lit(tmp)+` (FORMAT parquet, COMPRESSION zstd)`, drop); err != nil {
+			_ = os.Remove(tmp)
+			return total, err
+		}
+		if err := os.Rename(tmp, file); err != nil {
+			return total, err
+		}
+		total += n
 	}
-	if n == 0 {
-		return 0, nil
-	}
-	tmp := file + ".compact"
-	if _, err := l.db.ExecContext(ctx, `COPY (SELECT * FROM read_parquet(`+lit(file)+`) WHERE NOT list_contains(?::VARCHAR[], record_id)) TO `+lit(tmp)+` (FORMAT parquet, COMPRESSION zstd)`, drop); err != nil {
-		_ = os.Remove(tmp)
-		return 0, err
-	}
-	if err := os.Rename(tmp, file); err != nil {
-		return 0, err
-	}
-	return n, nil
+	return total, nil
 }
 
 // Size is the bytes a person's lake folder takes.
-func (l *Lake) Size(uid int64) int64 {
+func (l *Lake) Size(uid int64) int64 { return l.dirSize(filepath.Join(l.Root, fmt.Sprint(uid))) }
+
+// SizeOf is the bytes one folder (relative) takes.
+func (l *Lake) SizeOf(rel string) int64 {
+	p, err := l.abs(rel)
+	if err != nil {
+		return 0
+	}
+	return l.dirSize(p)
+}
+
+// SizeByApp is the bytes a person's lake folder takes per app (the
+// derived results of the models under "_models").
+func (l *Lake) SizeByApp(uid int64) map[string]int64 {
+	out := map[string]int64{}
+	entries, _ := os.ReadDir(filepath.Join(l.Root, fmt.Sprint(uid)))
+	for _, e := range entries {
+		if e.IsDir() {
+			out[e.Name()] = l.dirSize(filepath.Join(l.Root, fmt.Sprint(uid), e.Name()))
+		}
+	}
+	return out
+}
+
+func (l *Lake) dirSize(root string) int64 {
 	var n int64
-	_ = filepath.WalkDir(filepath.Join(l.Root, fmt.Sprint(uid)), func(_ string, d os.DirEntry, err error) error {
+	_ = filepath.WalkDir(root, func(_ string, d os.DirEntry, err error) error {
 		if err == nil && !d.IsDir() {
 			if fi, err := d.Info(); err == nil {
 				n += fi.Size()
@@ -447,6 +547,28 @@ func (l *Lake) Size(uid int64) int64 {
 	})
 	return n
 }
+
+// ---- derived results (the built-in models) ----
+
+// ModelsApp is the folder name of a person's derived results.
+const ModelsApp = "_models"
+
+// ModelDir is one model run's folder, relative.
+func ModelDir(uid, runID int64) string {
+	return filepath.Join(fmt.Sprint(uid), ModelsApp, fmt.Sprintf("r%d", runID))
+}
+
+// Abs is the absolute path of a folder inside the lake.
+func (l *Lake) Abs(rel string) (string, error) { return l.abs(rel) }
+
+// Conn is one DuckDB connection (temp tables live as long as it does).
+func (l *Lake) Conn(ctx context.Context) (*sql.Conn, error) { return l.db.Conn(ctx) }
+
+// DB is the locked engine, for reads of derived Parquet files.
+func (l *Lake) DB() *sql.DB { return l.db }
+
+// Lit quotes a string for DuckDB SQL.
+func Lit(s string) string { return lit(s) }
 
 func lit(s string) string { return "'" + strings.ReplaceAll(s, "'", "''") + "'" }
 

@@ -22,8 +22,18 @@ export function moneyShort(minor: number, currency: string): string {
   }
 }
 
-export const APP_NAME: Record<string, string> = { garage: 'Pocket Garage', money: 'Pocket Money' }
-export const APP_ICON: Record<string, string> = { garage: 'wrench', money: 'wallet' }
+export const APP_NAME: Record<string, string> = { garage: 'Pocket Garage', money: 'Pocket Money', time: 'Pocket Time', invoicing: 'Pocket Invoicing' }
+export const APP_ICON: Record<string, string> = { garage: 'wrench', money: 'wallet', time: 'clock', invoicing: 'receipt' }
+
+/** Minutes → "12 h 30 min" (or "12.5 h" with short). */
+export function hours(min: number, short = false): string {
+  if (!min) return short ? '0 h' : '0 min'
+  if (short) return `${(min / 60).toLocaleString(undefined, { maximumFractionDigits: min >= 6000 ? 0 : 1 })} h`
+  const h = Math.floor(min / 60), m = min % 60
+  return h ? (m ? `${h.toLocaleString()} h ${m} min` : `${h.toLocaleString()} h`) : `${m} min`
+}
+
+export const TIER_TEXT: Record<string, string> = { A: 'Tier A', B: 'Tier B', C: 'Tier C' }
 
 export const STATE_TEXT: Record<string, string> = {
   never: 'Not pulled yet', complete: 'Up to date', missing: 'Last pull failed', revoked: 'Switched off', running: 'Pulling…',

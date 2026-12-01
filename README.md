@@ -1,6 +1,6 @@
 <p align="center"><img src="web/public/favicon.svg" width="72" alt=""></p>
 <h1 align="center">Pocket Insights</h1>
-<p align="center">Your Pocket apps, read together. Insights reads your data from the Pocket apps you link (only through Pocket Core, only for you), links records that belong together across apps, and shows views you can check against the original records. The first view is what your car costs, from Pocket Garage and Pocket Money, counted once. A repair in Garage and the Money payment it was booked as count once. A Money payment that only looks the same (same day, same amount) is shown beside the total until you decide. Every number opens the records it is made of.<br>One Go binary, one SQLite file, one volume. Part of the Pocket apps; works on its own too (with demo data; real data needs Pocket Core).</p>
+<p align="center">Your Pocket apps, read together. Insights reads your data from the Pocket apps you link (only through Pocket Core, only for you), links records that belong together across apps, and shows views you can check against the original records: what your car costs (Pocket Garage + Pocket Money), what your client work earns (Pocket Time + Pocket Invoicing), and one timeline of everything. A repair in Garage and the Money payment it was booked as count once. A Money payment that only looks the same (same day, same amount) is shown beside the total until you decide. Every number opens the records it is made of.<br>One Go binary, one SQLite file, one volume. Part of the Pocket apps; works on its own too (with demo data; real data needs Pocket Core).</p>
 <p align="center">
   <a href="https://github.com/abjelosevic88/pocket-homelab-insights/actions"><img src="https://github.com/abjelosevic88/pocket-homelab-insights/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <a href="https://github.com/abjelosevic88/pocket-homelab-insights/pkgs/container/pocket-homelab-insights"><img src="https://img.shields.io/badge/ghcr.io-amd64-blue" alt="image"></a>
@@ -21,6 +21,14 @@
     <td align="center"><sub>Coverage: a gap in logging is not a change in your life. Complete, stale and hidden days look different.</sub></td>
   </tr>
   <tr>
+    <td width="50%"><img src="docs/screenshots/desktop-projects.png" alt="Project economics: hours, invoiced, paid and the effective rate, per client"></td>
+    <td width="50%"><img src="docs/screenshots/desktop-timeline.png" alt="The timeline: every linked app in time order"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Project economics: a session in Time and Invoicing counts once; an invoice stays whole across its sessions.</sub></td>
+    <td align="center"><sub>Timeline: records that share an id are one thing.</sub></td>
+  </tr>
+  <tr>
     <td width="50%"><img src="docs/screenshots/desktop-sources.png" alt="Linked apps: Core link state, last pull, what crossed the link"></td>
     <td width="50%"><img src="docs/screenshots/phone-car-costs.png" alt="Car costs on a phone"></td>
   </tr>
@@ -38,7 +46,11 @@
 - **Switched off means gone.** Insights asks Core about the link on every read. A link that is off hides the app's data at once and deletes everything Insights holds from it.
 - **Deleted means deleted.** A record that disappears from its app is tombstoned, hidden at once from every snapshot, then removed from the Parquet files.
 - **Restores are checked.** After a restore, everything stays hidden until Core and a fresh full pull confirm what is still allowed and still exists. See [docs/backup.md](docs/backup.md).
-- **Counted once, never silently.** Every total splits into *confirmed*, *to review* and *left out* (no date, or another currency without a converted amount), and each part lists its records.
+- **Counted once, never silently.** Every total splits into *confirmed*, *to review* and *left out* (no date, or another currency without a converted amount), and each part lists its records. Every measure declares its counting rule: what one row is, which date counts, how currency is handled, how joins keep the grain.
+- **Built-in models, checked.** SQL steps run in order in DuckDB whenever the inputs change (a pull, a deletion, a link switched off, a correction): shared-id links, work sessions counted once, invoices in the base currency, the timeline. Checks after every step (unique ids, dates, whole minor units, one row per invoice); a failed check is a notice and the views that need it say what is missing.
+- **Project economics.** Pocket Time + Invoicing: hours (a session in both apps counts once), invoiced, paid and the effective hourly rate per client and invoice. An invoice keeps its amount whole however many sessions were billed on it.
+- **Readiness and tiers.** Every view says whether it has enough data to be trusted, and what is missing. Every app has a privacy tier (A, B, C); a view gets the strictest tier of the tables it reads.
+- **History within limits.** Daily snapshots for 30 days, monthly for 24 months, compact change lists, and a per-person disk cap.
 
 Storage: SQLite for durable state (sources, pulls, tombstones, your reviews); Parquet snapshots read through an embedded DuckDB engine for the records. DuckDB is locked to the lake folder, with no extensions and a locked configuration. **This is the one Pocket app built with cgo, so it ships for amd64 only.**
 
@@ -56,6 +68,6 @@ Development: `make run` (demo data, no login), `make test` (Go with cgo, plus th
 
 ## Status
 
-Stages 0 and 1 of the plan: the setup (cgo amd64 image with DuckDB, Core link, streaming intake, the export check), and the first proof (Garage + Money car costs, sync states, coverage calendar, revocation and deletion clean-up, restore gate, confirm queue). AI and notebooks come only after this view has been checked by hand.
+Stages 0 to 2 of the plan: the setup (cgo amd64 image with DuckDB, Core link, streaming intake, the export check), the first proof (Garage + Money car costs, sync states, coverage calendar, revocation and deletion clean-up, restore gate, confirm queue), and models + project economics (built-in models and checks, counting rules, tiers, retention and disk cap, Time + Invoicing, shared-id links, the timeline, readiness). See [docs/stage-2.md](docs/stage-2.md). AI and notebooks come only after the first analyses have been checked by hand.
 
 MIT licensed.

@@ -277,6 +277,7 @@ type Publish struct {
 // PublishResult reports what the publish changed.
 type PublishResult struct {
 	SnapshotID int64
+	Added      []string // record ids not in the last complete pull
 	Deleted    []string // record ids that disappeared (now tombstoned)
 	Returned   int      // tombstoned ids seen again (tombstone lifted)
 }
@@ -335,6 +336,16 @@ func (s *Store) PublishSnapshot(ctx context.Context, p Publish, still func() boo
 		}
 	}
 	sort.Strings(out.Deleted)
+	for _, id := range p.IDs {
+		if !old[id] {
+			out.Added = append(out.Added, id)
+		}
+	}
+	sort.Strings(out.Added)
+	if _, err := tx.ExecContext(ctx, `INSERT INTO changes (user_id, app, pull_id, day, added, deleted, total, added_ids, deleted_ids, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		uid, app, p.Pull.ID, snap.Day, len(out.Added), len(out.Deleted), len(p.IDs), jsonList(capList(out.Added, changeIDs)), jsonList(capList(out.Deleted, changeIDs)), now); err != nil {
+		return nil, err
+	}
 	for _, id := range out.Deleted {
 		if _, err := tx.ExecContext(ctx, `INSERT INTO tombstones (user_id, app, record_id, deleted_at, reason) VALUES (?, ?, ?, ?, 'deleted') ON CONFLICT(user_id, app, record_id) DO NOTHING`, uid, app, id, now); err != nil {
 			return nil, err
@@ -376,6 +387,19 @@ func (s *Store) PublishSnapshot(ctx context.Context, p Publish, still func() boo
 		return nil, err
 	}
 	return out, nil
+}
+
+// changeIDs is how many ids a change list keeps per direction.
+const changeIDs = 200
+
+func capList(v []string, n int) []string {
+	if v == nil {
+		return []string{}
+	}
+	if len(v) > n {
+		return v[:n]
+	}
+	return v
 }
 
 func jsonList(v []string) string {
@@ -517,6 +541,7 @@ func (s *Store) ForgetApp(ctx context.Context, uid int64, app string) ([]Snapsho
 		`DELETE FROM inventory WHERE user_id = ? AND app = ?`,
 		`DELETE FROM tombstones WHERE user_id = ? AND app = ?`,
 		`DELETE FROM inspections WHERE user_id = ? AND app = ?`,
+		`DELETE FROM changes WHERE user_id = ? AND app = ?`,
 		`UPDATE sources SET snapshot_id = NULL, state = 'revoked', detail = 'switched off in Pocket Core', last_complete_at = '' WHERE user_id = ? AND app = ?`,
 	} {
 		if _, err := tx.ExecContext(ctx, q, uid, app); err != nil {

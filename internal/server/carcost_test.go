@@ -225,7 +225,11 @@ func TestRestoreBeforeDeletion(t *testing.T) {
 	}
 	waitFor(t, func() bool {
 		srcs, _ := h2.st.ListSources(context.Background(), h.person(ana).ID)
-		return len(srcs) == 2 && srcs[0].Hidden && srcs[1].Hidden && strings.Contains(srcs[1].HiddenReason, "did not answer")
+		by := map[string]store.Source{}
+		for _, s := range srcs {
+			by[s.App] = s
+		}
+		return by["garage"].Hidden && by["money"].Hidden && strings.Contains(by["money"].HiddenReason, "did not answer")
 	})
 	if out := h2.view(ana); out["available"] != false {
 		t.Fatalf("restored data shown before the gate ran")

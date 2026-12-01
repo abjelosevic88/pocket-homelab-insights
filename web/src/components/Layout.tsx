@@ -77,8 +77,8 @@ export default function Layout() {
   const load = useCallback(() => {
     Promise.all([
       api.get<{ sources: Source[] }>(`${V1}/sources`).catch(() => ({ sources: [] as Source[] })),
-      api.get<{ pending: unknown[] }>(`${V1}/queue`).catch(() => ({ pending: [] })),
-    ]).then(([s, q]) => setCounts({ sources: s.sources, pending: q.pending.length }))
+      api.get<{ pending: unknown[]; work?: { pending: unknown[] } }>(`${V1}/queue`).catch(() => ({ pending: [], work: { pending: [] } })),
+    ]).then(([s, q]) => setCounts({ sources: s.sources, pending: q.pending.length + (q.work?.pending.length || 0) }))
   }, [])
   useEffect(() => { load() }, [loc.pathname, load])
   useOnChange(load)
@@ -106,6 +106,8 @@ export default function Layout() {
         case '?': e.preventDefault(); setShortcuts(true); break
         case 'h': to('/'); break
         case 'c': to('/car-costs'); break
+        case 'p': to('/projects'); break
+        case 't': to('/timeline'); break
         case 'r': to('/review'); break
         case 'g': to('/coverage'); break
         case 'l': to('/sources'); break
@@ -121,11 +123,16 @@ export default function Layout() {
   const commands: PaletteCommand[] = [
     { id: 'home', label: 'Overview', icon: 'home', hint: 'H', run: () => navigate('/') },
     { id: 'car', label: 'Car costs', icon: 'wrench', hint: 'C', keywords: 'garage money fuel service repair vehicle', run: () => navigate('/car-costs') },
+    { id: 'projects', label: 'Project economics', icon: 'receipt', hint: 'P', keywords: 'time invoicing hours invoices clients rate', run: () => navigate('/projects') },
+    { id: 'timeline', label: 'Timeline', icon: 'activity', hint: 'T', keywords: 'everything day history', run: () => navigate('/timeline') },
     { id: 'review', label: 'Review possible duplicates', icon: 'review', hint: 'R', keywords: 'confirm queue same separate', run: () => navigate('/review') },
     { id: 'coverage', label: 'Coverage calendar', icon: 'calendar', hint: 'G', keywords: 'gaps days logging', run: () => navigate('/coverage') },
     { id: 'sources', label: 'Linked apps and pulls', icon: 'layers', hint: 'L', keywords: 'core link export inspection what crossed', run: () => navigate('/sources') },
     { id: 'pull', label: 'Pull my apps now', icon: 'refresh', hint: 'U', keywords: 'sync refresh import', run: pull },
     { id: 'settings', label: 'Settings', icon: 'settings', hint: ',', run: () => navigate('/settings') },
+    { id: 'privacy', label: 'Settings: privacy tiers', icon: 'lock', keywords: 'tier ai private', run: () => navigate('/settings/privacy') },
+    { id: 'models', label: 'Settings: models and checks', icon: 'database', keywords: 'model check sql step', run: () => navigate('/settings/models') },
+    { id: 'storage', label: 'Settings: storage and history', icon: 'archive', keywords: 'disk cap retention snapshots changes', run: () => navigate('/settings/storage') },
     { id: 'cats', label: 'Settings: car categories', icon: 'tag', keywords: 'money category car fuel', run: () => navigate('/settings/car') },
     { id: 'shortcuts', label: 'Keyboard shortcuts', icon: 'keyboard', hint: '?', run: () => setShortcuts(true) },
   ]
@@ -150,7 +157,7 @@ export default function Layout() {
   )
 }
 
-const SECTION: Record<string, [string, string]> = { '': ['Overview', '/'], 'car-costs': ['Car costs', '/car-costs'], review: ['Review', '/review'], coverage: ['Coverage', '/coverage'], sources: ['Linked apps', '/sources'] }
+const SECTION: Record<string, [string, string]> = { '': ['Overview', '/'], 'car-costs': ['Car costs', '/car-costs'], projects: ['Project economics', '/projects'], timeline: ['Timeline', '/timeline'], review: ['Review', '/review'], coverage: ['Coverage', '/coverage'], sources: ['Linked apps', '/sources'] }
 
 function TopBar({ onMenu, onPalette, mobile, compact, sidebarOpen, crumb }: { onMenu: () => void; onPalette: () => void; mobile: boolean; compact: boolean; sidebarOpen: boolean; crumb: string }) {
   const { user, themeMode, setThemeMode, status, setUser } = useApp()

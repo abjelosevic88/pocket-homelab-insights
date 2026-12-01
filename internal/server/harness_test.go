@@ -100,14 +100,23 @@ type fakeApps struct {
 	cutOff  map[string]bool
 	gServer *httptest.Server
 	mServer *httptest.Server
+	// Time and Invoicing serve a whole export document per person
+	raw     map[string]map[string]string
+	tServer *httptest.Server
+	iServer *httptest.Server
 }
 
 func newFakeApps(t *testing.T) *fakeApps {
 	f := &fakeApps{garage: map[string][]gRecord{}, money: map[string][]mTx{}, fail: map[string]int{}, hook: map[string]func(){}, extra: map[string]string{}, schema: map[string]string{}, cutOff: map[string]bool{}}
+	f.raw = map[string]map[string]string{"time": {}, "invoicing": {}}
 	f.gServer = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { f.serve(w, r, "garage") }))
 	f.mServer = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { f.serve(w, r, "money") }))
+	f.tServer = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { f.serve(w, r, "time") }))
+	f.iServer = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { f.serve(w, r, "invoicing") }))
 	t.Cleanup(f.gServer.Close)
 	t.Cleanup(f.mServer.Close)
+	t.Cleanup(f.tServer.Close)
+	t.Cleanup(f.iServer.Close)
 	return f
 }
 
@@ -142,6 +151,12 @@ func (f *fakeApps) serve(w http.ResponseWriter, r *http.Request, app string) {
 			return
 		}
 		body = f.moneyJSON(f.who)
+	case "time", "invoicing":
+		if r.URL.Path != "/api/v1/export.json" {
+			http.NotFound(w, r)
+			return
+		}
+		body = f.raw[app][f.who]
 	}
 	if f.cutOff[app] {
 		body = body[:len(body)/2]
@@ -256,6 +271,7 @@ func startHarness(t *testing.T, dir string, fc *fakeCore, fa *fakeApps, prev *ha
 	}
 	s := New(cfg, st, slog.New(slog.NewTextHandler(io.Discard, nil)), nil)
 	fc.urls["garage"], fc.urls["money"] = fa.gServer.URL, fa.mServer.URL
+	fc.urls["time"], fc.urls["invoicing"] = fa.tServer.URL, fa.iServer.URL
 	s.links = fc
 	h := &harness{t: t, dir: dir, cfg: cfg, st: st, s: s, h: s.Router(), core: fc, apps: fa, tok: map[string]string{}, user: map[string]*store.User{}}
 	t.Cleanup(func() { s.Close(); st.Close() })
@@ -338,4 +354,16 @@ func viewOf(t *testing.T, out map[string]any) map[string]any {
 		t.Fatalf("view not available: %v", out["blocked"])
 	}
 	return out["view"].(map[string]any)
+}
+
+// doList GETs a JSON array.
+func (h *harness) doList(email, path string) ([]map[string]any, int) {
+	h.t.Helper()
+	req := httptest.NewRequest("GET", path, nil)
+	req.Header.Set("Authorization", "Bearer "+h.tok[email])
+	rec := httptest.NewRecorder()
+	h.h.ServeHTTP(rec, req)
+	var out []map[string]any
+	_ = json.Unmarshal(rec.Body.Bytes(), &out)
+	return out, rec.Code
 }

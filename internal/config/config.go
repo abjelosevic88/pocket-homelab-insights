@@ -62,6 +62,17 @@ type Config struct {
 	// still allowed and still exists (the restore gate).
 	RestoreGap time.Duration
 
+	// History: the latest snapshot of each day is kept for RetainDays, then
+	// the latest of each month for RetainMonths (0 = every month); the
+	// current snapshot is always kept. Change lists stay ChangeDays.
+	RetainDays   int
+	RetainMonths int
+	ChangeDays   int
+	// DiskCap is each person's lake budget (snapshots and derived results).
+	// Near it the person is told which apps use the most; past it old
+	// snapshots are thinned and, if that is not enough, a pull is not kept.
+	DiskCap int64
+
 	// Outbound lookups identify as this.
 	UserAgent string
 
@@ -156,6 +167,10 @@ func Load() (*Config, error) {
 		PullWindowStart: envInt("PULL_WINDOW_START", 1),
 		PullWindowHours: envInt("PULL_WINDOW_HOURS", 4),
 		RestoreGap:      envDuration("RESTORE_GAP", 15*time.Minute),
+		RetainDays:      envInt("RETAIN_DAILY_DAYS", 30),
+		RetainMonths:    envInt("RETAIN_MONTHS", 24),
+		ChangeDays:      envInt("CHANGE_LIST_DAYS", 400),
+		DiskCap:         envInt64("DISK_CAP_BYTES", 1<<30),
 
 		UserAgent: env("USER_AGENT", "PocketInsights/1.0 (+https://github.com/abjelosevic88/pocket-homelab-insights)"),
 
@@ -175,6 +190,12 @@ func Load() (*Config, error) {
 	}
 	if c.PullWindowHours < 1 || c.PullWindowHours > 24 || c.PullWindowStart < 0 || c.PullWindowStart > 23 {
 		return nil, fmt.Errorf("PULL_WINDOW_START must be 0-23 and PULL_WINDOW_HOURS 1-24")
+	}
+	if c.RetainDays < 1 || c.RetainMonths < 0 || c.ChangeDays < 7 {
+		return nil, fmt.Errorf("RETAIN_DAILY_DAYS must be at least 1, RETAIN_MONTHS 0 or more, CHANGE_LIST_DAYS at least 7")
+	}
+	if c.DiskCap < 16<<20 {
+		return nil, fmt.Errorf("DISK_CAP_BYTES must be at least 16 MiB")
 	}
 	if c.PullMaxBytes < 1<<20 {
 		return nil, fmt.Errorf("PULL_MAX_BYTES must be at least 1 MiB")

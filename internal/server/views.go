@@ -10,6 +10,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/abjelosevic88/pocket-homelab-insights/internal/carcost"
+	"github.com/abjelosevic88/pocket-homelab-insights/internal/projecteco"
 	"github.com/abjelosevic88/pocket-homelab-insights/internal/store"
 )
 
@@ -366,20 +367,36 @@ func (s *Server) handleCarReview(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 }
 
-// GET /queue: possible duplicates waiting for the person (all dates).
+// GET /queue: possible duplicates waiting for the person (all dates): car
+// costs (Garage ↔ Money) and work sessions (Time ↔ Invoicing).
 func (s *Server) handleQueue(w http.ResponseWriter, r *http.Request) {
 	ctx, u := r.Context(), userFrom(r.Context())
+	out := map[string]any{"available": false, "pending": []carcost.Pair{}, "decided": []carcost.Pair{}}
 	in, block, _, err := s.carInput(ctx, u, "", "")
 	if err != nil {
 		s.fail(w, err, "queue")
 		return
 	}
 	if len(block) > 0 {
-		writeJSON(w, http.StatusOK, map[string]any{"available": false, "blocked": block, "pending": []carcost.Pair{}, "decided": []carcost.Pair{}})
-		return
+		out["blocked"] = block
+	} else {
+		res := carcost.Compute(*in)
+		out["available"], out["currency"], out["pending"], out["decided"] = true, res.Currency, res.Pending, res.Decided
 	}
-	res := carcost.Compute(*in)
-	writeJSON(w, http.StatusOK, map[string]any{"available": true, "currency": res.Currency, "pending": res.Pending, "decided": res.Decided})
+	work := map[string]any{"available": false, "pending": []projecteco.Pair{}, "decided": []projecteco.Pair{}}
+	if ms, err := s.models(ctx, u); err == nil {
+		if ms.has("invoicing") && ms.file("work_sessions") != "" {
+			if pin, err := s.projectInput(ctx, u, ms, "", ""); err == nil {
+				res := projecteco.Compute(*pin)
+				work["available"], work["pending"], work["decided"] = true, res.Pending, res.Decided
+			}
+		} else {
+			work["blocked"] = workBlocked(ms)
+		}
+		ms.release()
+	}
+	out["work"] = work
+	writeJSON(w, http.StatusOK, out)
 }
 
 // GET /home: what the overview needs in one call.
@@ -390,11 +407,26 @@ func (s *Server) handleHome(w http.ResponseWriter, r *http.Request) {
 		srcs = append(srcs, s.sourceView(ctx, u, a))
 	}
 	out := map[string]any{"sources": srcs}
-	in, block, stamps, err := s.carInput(ctx, u, store.AddDays(store.Today(), -364), store.Today())
+	from, to := store.AddDays(store.Today(), -364), store.Today()
+	in, block, stamps, err := s.carInput(ctx, u, from, to)
 	if err == nil && len(block) == 0 {
 		res := carcost.Compute(*in)
 		out["car"] = map[string]any{"currency": res.Currency, "confirmed": res.Confirmed, "unresolved": res.Unresolved, "left_out": res.LeftOut,
 			"pending": len(res.Pending), "months": res.Months, "sources": stamps}
+	}
+	if ms, err := s.models(ctx, u); err == nil {
+		if ms.has("invoicing") && ms.file("work_sessions") != "" && ms.file("invoices_base") != "" {
+			if pin, err := s.projectInput(ctx, u, ms, from, to); err == nil {
+				res := projecteco.Compute(*pin)
+				all := projecteco.Compute(projecteco.Input{Sessions: pin.Sessions, Invoices: pin.Invoices, Clients: pin.Clients, Projects: pin.Projects, Currency: pin.Currency, Decisions: pin.Decisions})
+				out["projects"] = map[string]any{"currency": res.Currency, "minutes": res.Minutes, "unresolved_minutes": res.UnresolvedMinutes, "invoiced": res.Invoiced,
+					"paid": res.Paid, "outstanding": res.Outstanding, "rate": res.Rate, "left_out": res.LeftOut, "pending": len(all.Pending), "months": res.Months, "sources": workStamps(ms)}
+			}
+		}
+		ms.release()
+	}
+	if list, err := s.readiness(ctx, u); err == nil {
+		out["readiness"] = list
 	}
 	notices, _ := s.store.ListNotices(ctx, u.ID, 5)
 	out["notices"] = notices
@@ -413,6 +445,8 @@ func (s *Server) handleExportJSON(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err, "export")
 		return
 	}
+	pc, _ := s.store.ProjectClients(ctx, u.ID)
+	tiers, _ := s.store.AppTiers(ctx, u.ID)
 	st, _ := s.store.GetSettings(ctx, u.ID)
 	list := []store.Decision{}
 	for _, d := range dec {
@@ -420,5 +454,5 @@ func (s *Server) handleExportJSON(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Disposition", `attachment; filename="pocket-insights-`+store.Today()+`.json"`)
 	writeJSON(w, http.StatusOK, map[string]any{"app": "pocket-insights", "version": Version, "exported_at": store.Now(),
-		"decisions": list, "settings": map[string]any{"car_categories": st.CarCategories, "nightly_pull": st.NightlyPull}})
+		"decisions": list, "project_clients": pc, "tiers": tiers, "settings": map[string]any{"car_categories": st.CarCategories, "nightly_pull": st.NightlyPull}})
 }
