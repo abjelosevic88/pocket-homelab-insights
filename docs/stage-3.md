@@ -49,15 +49,35 @@ Also: a Money transaction typed twice (same kind, day, amount and payee, no shar
 
 On the demo the forecast beats "same as last month" and loses to "same month last year" (irregular freelance income). The view says so; that is the point of the baselines.
 
-**Real data: not done yet.** Insights 0.3.0 is not deployed: the deploy was held for the owner's go-ahead. Once it is live:
+**Real data** (the owner's own apps, Insights 0.3.0 and 0.3.1, 2026-12-01). The amounts stay out of this repository.
 
-1. Cash flow: compare each month's money in and out with Pocket Money's own monthly summary. Expect transfers to be left out and only possible duplicates to differ, listed under *To review*. The backtest will say "from 2027-02-01": the first real Money snapshot is from 2026-12-01.
-2. Unusual spending: open each flagged expense in Money and check its category's year by hand against the stated median and threshold.
-3. Switch on the three new links (Insights → Calendar, Places, Weather) in Pocket Core to get the context.
+- *Cash flow.* Each month's money in and out, July to November, was checked against Pocket Money's own monthly summary, read through Pocket and not through Insights. Income matched exactly in every month. Expenses matched exactly, except two months where the difference was exactly the possible duplicates Insights lists under *To review*. Transfers are left out on both sides.
+- *Forecast.* The window is August to November: four complete months, because July is the first, half-logged month. Recomputed by hand from Money's own category totals, income matched to the minor unit. Expenses differed by exactly half of a possible duplicate held out of October, which is the median of four values moving as the rule says.
+- *Backtest.* It says "not available yet, first possible on 2027-02-01", as it should: Insights first held this person's Money data on 2026-12-01.
+- *Unusual spending.* The first run on real data flagged dozens of expenses from August and September. The history then was only weeks long, and a monthly rent was flagged every month. Two rules were added in 0.3.1, with tests:
+  1. An expense is judged only with at least 3 complete months of history before its month.
+  2. A regular payment (same payee, within 10 %, at least twice in the year before) is never unusual.
+
+  After that, 3 expenses and 1 category-month were flagged. One flagged expense was checked transaction by transaction against Money: its category's 21 earlier expenses, the median (the 11th), the MAD, the threshold and the regular-payment test all matched. The category-month's window matched Money's category totals, and the floor matched 5 % of the median monthly spending.
+- *Context.* All seven links are on and every inspection is clean. This person's Places holds no visits and the Weather diary has two days, so the context is mostly the calendar.
 
 ## Export cost
 
-Measured so far without the live box (the apps' own demo data, on this machine):
+Measured on the live box (0.3.0, one pull of each linked app, 2026-12-01; the verdict thresholds are 10 MB or 5 s to watch, 50 MB or 30 s to need the change feed):
+
+| App | Records | Over the link | App answers in | Read in | Kept | Verdict |
+|---|---|---|---|---|---|---|
+| Calendar | 2,423 occurrences | 1.0 MB | 174 ms | 32 ms | 77 KB | cheap |
+| Money | 659 | 949 KB | 68 ms | 70 ms | 19 KB | cheap |
+| Invoicing | 73 | 150 KB | 30 ms | 12 ms | 14 KB | cheap |
+| Garage | 20 | 19 KB | 6 ms | 2 ms | 4 KB | cheap |
+| Weather | 2 | 3 KB | 16 ms | 1 ms | 3 KB | cheap |
+| Places | 0 | 0.8 KB | 15 ms | 1 ms | 2 KB | cheap |
+| Time | 0 | 0.1 KB | 3 ms | 1 ms | 1 KB | cheap |
+
+No app needs the stage-6 change feed at today's sizes; Calendar (repeating events expanded) and Money are the ones to watch. Money and Calendar also allocate the most while being read (about 15 MB and 12 MB).
+
+On the apps' own demo data, on this machine:
 
 | App | Export | Size | First byte | Notes |
 |---|---|---|---|---|
@@ -65,5 +85,3 @@ Measured so far without the live box (the apps' own demo data, on this machine):
 | Places | `export.json` | 69 KB (38 places, 89 visits) | 60 ms | built whole, then written |
 | Weather | `export.json` | 106 KB (3 places, 430 diary days) | 59 ms | built whole, then written |
 | Garage, Money, Time, Invoicing | contract fixtures | 49 KB, 347 KB, 261 KB, 50 KB | – | Money builds its export in memory |
-
-**Still to do on the live box:** after the deploy, one pull of every linked app records the real cost (*Linked apps → What each export costs*, or `GET /export-cost?all=1`). Copy those numbers here, and use them to decide which apps need the stage-6 change feed.
