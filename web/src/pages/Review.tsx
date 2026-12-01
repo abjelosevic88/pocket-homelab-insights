@@ -4,8 +4,63 @@ import { api, V1 } from '../lib/api'
 import type { Blocked, Pair, SpendPair, WorkPair } from '../lib/types'
 import { Icon } from '../components/icons'
 import { announceChange, useOnChange } from '../components/Layout'
-import { Empty, Loading, useAsync } from '../pocket-ui/ui'
+import { Empty, Loading, useAsync, useToast } from '../pocket-ui/ui'
 import { MoneyPairCard, PairCardExport as PairCard, WorkPairCard } from './PairCard'
+import { canOpen, hours, money } from '../lib/insights'
+import { fmtDate } from '../lib/format'
+
+type CleanItem = { kind: 'car' | 'money' | 'work' | 'project_client'; key: string; date?: string; title: string; detail: string; amount?: number; currency?: string; minutes?: number; stake: string; urls?: string[]; project_id?: number; client_id?: number; client?: string }
+type FieldTip = { id: string; app: string; app_name: string; field: string; text: string; missing: number; of: number; share: number; helps: string; url?: string }
+type Quality = { cleanup: CleanItem[]; waiting: number; resolved: number; field: FieldTip | null; also: FieldTip[] }
+
+const REVIEW_URL: Record<string, string> = { car: '/views/car-costs/review', money: '/views/spending/review', work: '/views/projects/review' }
+const KIND: Record<string, string> = { car: 'Car cost', money: 'Money', work: 'Work session', project_client: 'Project' }
+
+/** The data quality loop: this week's cleanup and the one field worth logging. */
+export function QualityPanel({ onDone }: { onDone?: () => void }) {
+  const { toast } = useToast()
+  const { data, reload } = useAsync(() => api.get<Quality>(`${V1}/quality`), [])
+  useOnChange(reload)
+  if (!data) return null
+  const decide = async (it: CleanItem, outcome: 'same' | 'separate' | 'yes' | 'no') => {
+    try {
+      if (it.kind === 'project_client') await api.put(`${V1}/views/projects/clients`, { project_id: it.project_id, client_id: outcome === 'yes' ? it.client_id : 0 })
+      else await api.put(`${V1}${REVIEW_URL[it.kind]}`, { pair: it.key, outcome })
+      announceChange(); onDone?.()
+    } catch (e) { toast((e as Error).message, 'err') }
+  }
+  return (
+    <div className="stack">
+      <div className="card"><div className="card-body stack">
+        <div className="row">
+          <Icon name="check-circle" size={17} />
+          <h3 className="grow">This week's cleanup</h3>
+          <span className="muted small">{data.waiting} waiting{data.resolved ? ` · ${data.resolved} reviewed in the last 7 days` : ''}</span>
+        </div>
+        {data.cleanup.length === 0 ? <p className="muted small">Nothing waits for a decision. New possible duplicates and suggestions show up here after a pull.</p> : <>
+          <p className="muted small">Of everything waiting, the {data.cleanup.length} that move your totals most, a few of each kind. Each decision is kept and applied again on every rebuild.</p>
+          <div className="stack tight">{data.cleanup.map(it => (
+            <div key={it.kind + it.key} className="ai-row">
+              <div className="grow">
+                <div><span className="muted small">{KIND[it.kind]}{it.date ? ' · ' + fmtDate(it.date) : ''}</span> <b>{it.title}</b> {it.amount ? <span className="tnum">{money(it.amount, it.currency || 'EUR')}</span> : it.minutes ? <span className="tnum">{hours(it.minutes)}</span> : null}</div>
+                <div className="muted small">{it.detail} · {it.stake}{(it.urls || []).filter(canOpen).map((u, i) => <span key={u}> · <a href={u} target="_blank" rel="noopener noreferrer">record {i + 1}</a></span>)}</div>
+              </div>
+              {it.kind === 'project_client' ? <>
+                <button type="button" className="btn sm primary" onClick={() => decide(it, 'yes')}>Yes, {it.client || 'that client'}</button>
+                <button type="button" className="btn sm ghost" onClick={() => decide(it, 'no')}>Not client work</button>
+              </> : <>
+                <button type="button" className="btn sm" onClick={() => decide(it, 'same')}>Same</button>
+                <button type="button" className="btn sm" onClick={() => decide(it, 'separate')}>Separate</button>
+              </>}
+            </div>
+          ))}</div>
+        </>}
+      </div></div>
+      {data.field && <div className="callout info"><Icon name="edit" size={15} /><span className="grow"><b>One field worth logging:</b> {data.field.text}{data.field.url && canOpen(data.field.url) ? <> <a href={data.field.url} target="_blank" rel="noopener noreferrer">Open {data.field.app_name}</a></> : null}
+        {data.also.length > 0 && <span className="muted small"><br />Next: {data.also.map(a => `${a.field} in ${a.app_name.replace('Pocket ', '')} (${Math.round(a.share * 100)} %)`).join(' · ')}</span>}</span></div>}
+    </div>
+  )
+}
 
 export default function Review() {
   const { data, error, reload } = useAsync(() => api.get<{ available: boolean; blocked?: Blocked[]; currency: string; pending: Pair[]; decided: Pair[]; work?: { available: boolean; pending: WorkPair[]; decided: WorkPair[] }; money?: { available: boolean; currency?: string; pending: SpendPair[]; decided: SpendPair[] } }>(`${V1}/queue`), [])
@@ -19,6 +74,7 @@ export default function Review() {
         <h2 className="home-title">Review</h2>
         <p className="muted">Two records that look the same (same day, same amount or length) but share no id could be one thing or two. Until you decide, they are shown beside the totals, never in them.</p>
       </div></div>
+      <QualityPanel onDone={reload} />
       <h3 className="group-h">Car costs: Garage and Money</h3>
       {!data.available ? (
         <div className="callout"><Icon name="lock" size={15} /><span>Not shown: {(data.blocked || []).map(b => `${b.name}: ${b.why}`).join('; ')}. <Link to="/sources">Linked apps</Link></span></div>

@@ -7,6 +7,7 @@ package config
 import (
 	"fmt"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -53,6 +54,11 @@ type Config struct {
 	// Intake: how big one app's export may be (bytes, compressed or not)
 	// before the pull is stopped and marked "cut short".
 	PullMaxBytes int64
+
+	// Notebooks: each cell's time limit, memory limit and the rows sent back.
+	NotebookTimeout time.Duration
+	NotebookMemory  string
+	NotebookRows    int
 	// The nightly pulls are spread over this window (local time, hours).
 	PullWindowStart int
 	PullWindowHours int
@@ -179,6 +185,10 @@ func Load() (*Config, error) {
 		CoreAppURL:          strings.TrimRight(env("CORE_APP_URL", ""), "/"),
 
 		DemoData: envBool("DEMO_DATA", false),
+
+		NotebookTimeout: envDuration("NOTEBOOK_TIMEOUT", 20*time.Second),
+		NotebookMemory:  strings.ToUpper(env("NOTEBOOK_MEMORY", "256MB")),
+		NotebookRows:    envInt("NOTEBOOK_MAX_ROWS", 1000),
 	}
 	if c.CoreAppURL == "" {
 		c.CoreAppURL = c.BaseURL
@@ -197,6 +207,9 @@ func Load() (*Config, error) {
 	if c.DiskCap < 16<<20 {
 		return nil, fmt.Errorf("DISK_CAP_BYTES must be at least 16 MiB")
 	}
+	if c.NotebookTimeout < time.Second || c.NotebookTimeout > 10*time.Minute || c.NotebookRows < 10 || c.NotebookRows > 100000 || !notebookMem.MatchString(c.NotebookMemory) {
+		return nil, fmt.Errorf("NOTEBOOK_TIMEOUT must be 1s-10m, NOTEBOOK_MAX_ROWS 10-100000 and NOTEBOOK_MEMORY like 256MB")
+	}
 	if c.PullMaxBytes < 1<<20 {
 		return nil, fmt.Errorf("PULL_MAX_BYTES must be at least 1 MiB")
 	}
@@ -208,6 +221,8 @@ func Load() (*Config, error) {
 	}
 	return c, nil
 }
+
+var notebookMem = regexp.MustCompile(`^\d+(KB|MB|GB)$`)
 
 // Addr returns host:port.
 func (c *Config) Addr() string { return fmt.Sprintf("%s:%d", c.Host, c.Port) }

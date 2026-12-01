@@ -7,12 +7,15 @@ import { APP_ICON, appShort } from '../lib/insights'
 import { Icon } from '../components/icons'
 import { useOnChange } from '../components/Layout'
 import { Loading, useAsync } from '../pocket-ui/ui'
+import type { NotebookT } from './Notebooks'
 
 const COMBO_ICON: Record<string, string> = { 'car-costs': 'wrench', projects: 'receipt', 'cash-flow': 'trending-up', spending: 'zap', timeline: 'activity' }
 const STATE: Record<string, [string, string]> = { ready: ['Ready', 'ok'], thin: ['Ready, with notes', 'warn'], not_ready: ['Not ready', 'off'] }
 
 export default function Views() {
   const { data, error, reload } = useAsync(() => api.get<ViewsResponse>(`${V1}/views`), [])
+  const nbs = useAsync(() => api.get<NotebookT[]>(`${V1}/notebooks`), [])
+  const pinned = (nbs.data || []).filter(n => n.pinned)
   useOnChange(reload)
   if (error) return <div className="callout danger"><Icon name="alert" size={15} /><span>{error}</span></div>
   if (!data) return <Loading />
@@ -37,6 +40,16 @@ export default function Views() {
           </Link>
         )
       })}</div>
+      {pinned.length > 0 && <>
+        <h3 className="group-h">Your notebooks</h3>
+        <div className="view-grid">{pinned.map(n => (
+          <Link key={n.id} to={`/notebooks/${n.id}`} className="view-card">
+            <span className="tile-ico"><Icon name="code" size={16} /></span>
+            <div className="grow"><div><b>{n.title}</b></div><div className="muted small">Pinned notebook · {n.cells.filter(c => c.type === 'chart').length} charts</div></div>
+            <Icon name="chevron-right" size={16} className="muted" />
+          </Link>
+        ))}</div>
+      </>}
       <h3 className="group-h">One app at a time</h3>
       <div className="view-grid">{data.apps.map(a => (
         <Link key={a.app} to={a.readable ? a.path : '/sources'} className={`view-card ${a.readable ? '' : 'off'}`}>

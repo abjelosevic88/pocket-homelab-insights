@@ -91,6 +91,23 @@ func (s *Server) Router() http.Handler {
 			r.Get("/readiness", s.handleReadiness)
 			r.Get("/measures", s.handleMeasures)
 			r.Get("/models", s.handleModels)
+
+			// notebooks: SQL on the server, in the person's own sandbox
+			r.Get("/notebooks", s.handleNotebooks)
+			r.Post("/notebooks", s.handleNotebookCreate)
+			r.Get("/notebooks/tables", s.handleNotebookTables)
+			r.Post("/notebooks/query", s.handleNotebookQuery)
+			r.Get("/notebooks/{id}", s.handleNotebookGet)
+			r.Put("/notebooks/{id}", s.handleNotebookSave)
+			r.Delete("/notebooks/{id}", s.handleNotebookDelete)
+
+			// the data quality loop and the weekly review
+			r.Get("/quality", s.handleQuality)
+			r.Get("/weekly", s.handleWeekly)
+			r.Put("/weekly", s.handleWeeklySave)
+			r.Delete("/weekly", s.handleWeeklyDelete)
+			r.Get("/weekly/preview", s.handleWeeklyPreview)
+			r.Post("/weekly/send", s.handleWeeklySend)
 			r.Get("/ai", s.handleAISettings)
 			r.Put("/ai", s.handleAISettings)
 			r.Post("/ai/consents", s.handleAIConsent)

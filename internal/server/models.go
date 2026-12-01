@@ -17,6 +17,7 @@ import (
 	"github.com/abjelosevic88/pocket-homelab-insights/internal/intake"
 	"github.com/abjelosevic88/pocket-homelab-insights/internal/lake"
 	"github.com/abjelosevic88/pocket-homelab-insights/internal/model"
+	"github.com/abjelosevic88/pocket-homelab-insights/internal/notebook"
 	"github.com/abjelosevic88/pocket-homelab-insights/internal/store"
 )
 
@@ -249,6 +250,13 @@ func (s *Server) buildModels(ctx context.Context, u *store.User, in *modelInput)
 		return err
 	}
 	rep, err := model.Run(ctx, conn, model.Input{Files: files, Hide: in.tombs, ProjectClients: in.pc, Meta: meta, OutDir: stageAbs})
+	if err == nil {
+		// the person's notebook database: the same tables, in a file of its
+		// own that notebook SQL opens read-only (package notebook)
+		if nbErr := notebook.Build(ctx, conn, filepath.Join(stageAbs, notebook.File), notebookTables(rep, in.snap)); nbErr != nil {
+			s.log.Warn("notebook database", "user", u.ID, "err", nbErr)
+		}
+	}
 	conn.Close()
 	if err != nil {
 		_ = os.RemoveAll(stageAbs)
@@ -297,6 +305,30 @@ func (s *Server) buildModels(ctx context.Context, u *store.User, in *modelInput)
 	}
 	s.log.Info("models built", "user", u.ID, "run", id, "ok", rep.OK, "ms", rep.Ms)
 	return nil
+}
+
+// notebookTables are the tables a run copies into the notebook database:
+// the clean source tables of the apps in the run, and the steps that passed
+// and read at least one of those apps.
+func notebookTables(rep *model.Report, snap map[string]*store.Snapshot) []string {
+	var out []string
+	for _, src := range rep.Sources {
+		if src.State == "ok" && snap[model.AppOf(src.Name)] != nil {
+			out = append(out, src.Name)
+		}
+	}
+	for _, st := range rep.Steps {
+		if st.State != "ok" {
+			continue
+		}
+		for _, a := range model.Apps(st.Name) {
+			if snap[a] != nil {
+				out = append(out, st.Name)
+				break
+			}
+		}
+	}
+	return out
 }
 
 // dropModels deletes every derived result of a person (a link switched off,

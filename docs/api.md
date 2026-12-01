@@ -106,3 +106,17 @@ For the person (session or API token; an AI token is refused):
 - `GET /ai`, `PUT /ai {enabled}`: the switch, consents (with `stale` apps whose tier loosened), waiting connections, measures, the log.
 - `POST /ai/consents {client_id, provider, location: outside|server, tiers: A|AB, apps: [...], min_group}`; `DELETE /ai/consents/{client}`; `DELETE /ai/pending/{client}`.
 - `GET /ai/view?measure&from&to&group&k`: the approved aggregate view a Tier B answer links to.
+
+## Notebooks
+
+- `GET /notebooks`, `POST /notebooks {title, cells}` (or `{example: true}`), `GET|PUT|DELETE /notebooks/{id}`. A cell is `{id, type: sql|chart|text, source, chart: {cell, kind: bar|line|hbar|scatter, x, y}}`.
+- `GET /notebooks/tables`: the tables in the person's notebook database now (`name`, `rows`, `columns`, `layer`, `doc`, `apps`, `tier`), the apps not in it and why, the limits.
+- `POST /notebooks/query {sql}`: one SELECT in the person's read-only sandbox. Answer: `columns` [{name, type, numeric}], `rows`, `truncated`, `ms`, `reads` {tables, all}, `tier`, `apps`, `sources`. Refused or failed: `400` with DuckDB's message; no data of one's own yet: `409`.
+
+## Weekly review and the quality loop
+
+- `GET /weekly`: the approval (`output`: schedule, apps with their tier at approval, enabled, next run), the Notes link (`destination.on`, `why`), what it may read app by app (`scope`), what was written (`sends`).
+- `PUT /weekly {day, time, apps, enabled}`: approve or approve again (Tier A apps only). `PUT /weekly {enabled}` alone switches it on or off without widening it. `DELETE /weekly` withdraws it.
+- `GET /weekly/preview?end=YYYY-MM-DD`: the note as it would be written (`title`, `markdown`, `apps` it carries, `tier`, `scope`).
+- `POST /weekly/send`: write this week's now (`409` with why when it was skipped).
+- `GET /quality`: `cleanup` (up to ten items: `kind` car|money|work|project_client, `key`, amounts, links, what deciding does), `waiting`, `resolved` (last 7 days), `field` (one field worth logging) and `also`.

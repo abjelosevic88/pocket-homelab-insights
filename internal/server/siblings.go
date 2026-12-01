@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 	"time"
 
 	core "github.com/abjelosevic88/pocket-homelab-core/sdk"
@@ -53,12 +54,15 @@ func sourceBySlug(slug string) (sourceApp, bool) {
 	return sourceApp{}, false
 }
 
-// linkUses is the manifest's Uses.
+// linkUses is the manifest's Uses: the exports it reads, and the one link it
+// writes through (a new note in Pocket Notes: the weekly review, sent only
+// once the person approves it in Insights too).
 func linkUses() []core.Use {
-	out := make([]core.Use, 0, len(sourceApps))
+	out := make([]core.Use, 0, len(sourceApps)+1)
 	for _, a := range sourceApps {
 		out = append(out, core.Use{App: a.slug, Scopes: []string{scopeExport}, Reason: a.reason})
 	}
+	out = append(out, core.Use{App: destNotes, Scopes: []string{core.ScopeCapture}, Reason: "Write your weekly review into Pocket Notes once a week (only after you approve it in Insights, and only Tier A data)"})
 	return out
 }
 
@@ -67,6 +71,7 @@ type linker interface {
 	Configured() bool
 	ActAs(ctx context.Context, email, target string, scopes ...string) (*core.LinkToken, error)
 	LinkStatus(ctx context.Context, email, target string) ([]core.LinkState, error)
+	CaptureIn(ctx context.Context, email, app string, in core.CaptureInput) (*core.CaptureResult, error)
 }
 
 // httpDoer fetches exports: no overall timeout (a big export streams for a
@@ -167,9 +172,9 @@ func (s *Server) readable(ctx context.Context, u *store.User, app string) (*stor
 
 // revoke runs when a link is found off: the app's data for that person is
 // blocked at once (epoch: no pull under way may publish), then every
-// snapshot, inventory row and tombstone is deleted. Insights has not sent
-// anything to other apps yet (no outputs in this stage), so there is nothing
-// to list for deletion elsewhere.
+// snapshot, inventory row and tombstone is deleted, and the notice lists
+// what Insights already wrote into other apps with that app's data (the
+// weekly reviews), so the person can delete it there.
 func (s *Server) revoke(ctx context.Context, uid int64, app, why string) {
 	s.bumpEpoch(uid, app)
 	l := s.lock(uid, app)
@@ -195,9 +200,38 @@ func (s *Server) revokeLocked(ctx context.Context, uid int64, app, why string) {
 	fl.Unlock()
 	if len(snaps) > 0 {
 		a, _ := sourceBySlug(app)
-		s.notice(ctx, uid, app, "revoked", fmt.Sprintf("The link to %s is off (%s). Insights deleted everything it held from %s: %d snapshot(s) and their cached results. Insights has not sent anything to other apps, so there is nothing to delete elsewhere.", a.name, why, a.name, len(snaps)))
+		s.notice(ctx, uid, app, "revoked", fmt.Sprintf("The link to %s is off (%s). Insights deleted everything it held from %s: %d snapshot(s) and their cached results. %s", a.name, why, a.name, len(snaps), s.sentElsewhere(ctx, uid, app)))
 		s.log.Info("link off: data deleted", "user", uid, "app", app, "snapshots", len(snaps))
 	}
+}
+
+// sentElsewhere lists what Insights wrote into other apps with data from
+// app (the weekly reviews in Pocket Notes), so the person can delete it there.
+func (s *Server) sentElsewhere(ctx context.Context, uid int64, app string) string {
+	sent, err := s.store.SentWith(ctx, uid, app)
+	if err != nil || len(sent) == 0 {
+		return "Insights has not written anything with data from it into other apps, so there is nothing to delete elsewhere."
+	}
+	var parts []string
+	for i, x := range sent {
+		if i == 20 {
+			parts = append(parts, fmt.Sprintf("and %d more", len(sent)-20))
+			break
+		}
+		p := fmt.Sprintf("%q in %s (%s)", x.Title, appNameOr(x.DestApp), x.At[:10])
+		if x.URL != "" {
+			p += " " + x.URL
+		}
+		parts = append(parts, p)
+	}
+	return fmt.Sprintf("Insights had written %d %s with data from it into other apps; they stay there until you delete them: %s.", len(sent), plural(len(sent), "note", "notes"), strings.Join(parts, "; "))
+}
+
+func appNameOr(slug string) string {
+	if slug == destNotes {
+		return "Pocket Notes"
+	}
+	return appName(slug)
 }
 
 // linkReasonOf extracts Core's refusal reason ("" if it is not a refusal).

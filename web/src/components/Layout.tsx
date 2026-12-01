@@ -126,6 +126,8 @@ export default function Layout() {
     { id: 'projects', label: 'Project economics', icon: 'receipt', hint: 'P', keywords: 'time invoicing hours invoices clients rate', run: () => navigate('/projects') },
     { id: 'timeline', label: 'Timeline', icon: 'activity', hint: 'T', keywords: 'everything day history', run: () => navigate('/timeline') },
     { id: 'review', label: 'Review possible duplicates', icon: 'review', hint: 'R', keywords: 'confirm queue same separate', run: () => navigate('/review') },
+    { id: 'notebooks', label: 'Notebooks', icon: 'code', keywords: 'sql query chart analysis', run: () => navigate('/notebooks') },
+    { id: 'weekly', label: 'Weekly review', icon: 'note', keywords: 'notes summary sunday', run: () => navigate('/weekly') },
     { id: 'coverage', label: 'Coverage calendar', icon: 'calendar', hint: 'G', keywords: 'gaps days logging', run: () => navigate('/coverage') },
     { id: 'sources', label: 'Linked apps and pulls', icon: 'layers', hint: 'L', keywords: 'core link export inspection what crossed', run: () => navigate('/sources') },
     { id: 'pull', label: 'Pull my apps now', icon: 'refresh', hint: 'U', keywords: 'sync refresh import', run: pull },

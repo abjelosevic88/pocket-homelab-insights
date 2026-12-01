@@ -25,9 +25,14 @@ type fakeCore struct {
 	on   map[string]bool // email/app
 	urls map[string]string
 	down bool // Core does not answer
+	// notes kept through pocket:capture (the weekly review), by request id
+	notes    map[string]core.CaptureInput
+	notesErr error
 }
 
-func newFakeCore() *fakeCore { return &fakeCore{on: map[string]bool{}, urls: map[string]string{}} }
+func newFakeCore() *fakeCore {
+	return &fakeCore{on: map[string]bool{}, urls: map[string]string{}, notes: map[string]core.CaptureInput{}}
+}
 
 func (f *fakeCore) set(email, app string, on bool) {
 	f.mu.Lock()
@@ -63,7 +68,33 @@ func (f *fakeCore) LinkStatus(ctx context.Context, email, target string) ([]core
 	if !on {
 		st = "off_person"
 	}
-	return []core.LinkState{{App: target, Scope: scopeExport, State: st, On: on}}, nil
+	scope := scopeExport
+	if target == destNotes {
+		scope = core.ScopeCapture
+	}
+	return []core.LinkState{{App: target, Scope: scope, State: st, On: on}}, nil
+}
+
+// CaptureIn keeps a note in Pocket Notes (pocket:capture): the same request
+// id again answers the same note, as Notes does.
+func (f *fakeCore) CaptureIn(ctx context.Context, email, app string, in core.CaptureInput) (*core.CaptureResult, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.down {
+		return nil, fmt.Errorf("connection refused")
+	}
+	if app != destNotes || !f.on[email+"/"+app] {
+		return nil, &core.LinkError{Reason: "off_person", Message: "off"}
+	}
+	if f.notesErr != nil {
+		return nil, f.notesErr
+	}
+	if prev, ok := f.notes[in.RequestID]; ok && prev.Text != in.Text {
+		return nil, &core.CapabilityError{App: app, Status: 400, Message: "this was already kept with other words"}
+	}
+	f.notes[in.RequestID] = in
+	id := fmt.Sprint(len(f.notes))
+	return &core.CaptureResult{ID: id, Title: in.Title, URL: "https://notes.test/notes/" + id}, nil
 }
 
 // ---- fake Garage and Money: exports in the real shapes, per person ----

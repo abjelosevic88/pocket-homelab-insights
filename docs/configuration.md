@@ -15,6 +15,9 @@ Environment variables; every one has a default. Personal settings (nightly pulls
 | `RETAIN_DAILY_DAYS`, `RETAIN_MONTHS` | `30`, `24` | History: the last snapshot of each day for this many days, then the last of each month for this many months (`0` = every month). The current snapshot always stays |
 | `CHANGE_LIST_DAYS` | `400` | How long the compact per-pull change lists (added / removed ids) stay in SQLite |
 | `DISK_CAP_BYTES` | `1073741824` | Each person's lake budget (1 GB): snapshots plus derived results. At 80 % the person is told which apps use the most; past it old snapshots are thinned, then a pull is not kept |
+| `NOTEBOOK_TIMEOUT` | `20s` | Time limit of one notebook cell (1s–10m) |
+| `NOTEBOOK_MEMORY` | `256MB` | Memory limit of one notebook cell's engine (two cells run at a time) |
+| `NOTEBOOK_MAX_ROWS` | `1000` | Rows a notebook cell sends back |
 | `MAX_BODY_BYTES` | `67108864` | Largest JSON request |
 | `TZ` | – | Time zone for dates and the pull window |
 | `AUTH_MODE` | `local` | `local` (accounts), `proxy` (trust `AUTH_PROXY_HEADER`/`AUTH_PROXY_EMAIL_HEADER`), `none` |

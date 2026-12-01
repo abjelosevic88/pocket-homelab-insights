@@ -64,6 +64,9 @@ type Server struct {
 	// pullSem lets one pull run at a time on the box: the nightly pulls are
 	// spread out, and a manual pull waits its turn.
 	pullSem chan struct{}
+	// nbSem lets a few notebook cells run at a time on the box (each opens
+	// an engine of its own, with its own memory limit).
+	nbSem chan struct{}
 	// epoch counts revocations per person and app; a pull that started
 	// before a revocation may not publish (see publish).
 	epochMu sync.Mutex
@@ -86,6 +89,7 @@ func New(cfg *config.Config, st *store.Store, log *slog.Logger, webFS fs.FS) *Se
 		locks:   map[string]*sync.Mutex{},
 		files:   map[string]*sync.RWMutex{},
 		pullSem: make(chan struct{}, 1),
+		nbSem:   make(chan struct{}, 2),
 		epoch:   map[string]int64{},
 		httpc:   newHTTPDoer(cfg.UserAgent)}
 	s.links = s.core
@@ -261,6 +265,7 @@ func (s *Server) janitor(ctx context.Context) {
 		case <-minute.C:
 			_ = s.store.Beat(ctx)
 			s.schedule(ctx)
+			s.runOutputs(ctx)
 		case <-first.C:
 			s.compactAll(ctx)
 			s.housekeeping(ctx)
@@ -320,9 +325,10 @@ func (s *Server) coreLoop(ctx context.Context) {
 }
 
 // manifest is what Insights tells Core about itself. It offers nothing to
-// other apps yet and publishes no events: it only reads, through the
-// move:export links it names in Uses. No Pocket AI either: AI stays off
-// until the person turns it on (a later stage).
+// other apps and publishes no events: it reads through the move:export
+// links it names in Uses, and writes only the weekly review, through the
+// pocket:capture link to Pocket Notes, once the person approved it. Pocket
+// AI reaches it through Core's AI tools only (ai.go).
 func (s *Server) manifest() core.Manifest {
 	m := core.Manifest{
 		Slug: "insights", Name: "Pocket Insights",
