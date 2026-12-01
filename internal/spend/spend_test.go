@@ -190,3 +190,51 @@ func TestUnusualByHand(t *testing.T) {
 
 // Payee is the title of an item's line (for the test).
 func (it Item) Payee() string { return it.Title }
+
+// A regular payment (rent among small bills) is not unusual; an expense too
+// early in the history is not judged at all.
+func TestUnusualRegularAndTooEarly(t *testing.T) {
+	var fl []Flow
+	// history from 1 March: small bills every month, rent 700.00 every month
+	for i, m := range []string{"03", "04", "05", "06", "07"} {
+		for _, d := range []string{"05", "12", "19", "26"} {
+			fl = append(fl, tx("2026-"+m+"-"+d, "expense", "Bills", int64(2000+100*i), "Utility "+d))
+		}
+		fl = append(fl, tx("2026-"+m+"-01", "expense", "Bills", 70000, "Kirija"))
+	}
+	// in July (4 complete months before it: March–June): rent again, and a
+	// 700.00 one-off to someone new, also in Bills
+	odd := tx("2026-07-20", "expense", "Bills", 70000, "Plumber")
+	fl = append(fl, odd)
+	// April: only one complete month before it (March) → not judged
+	early := tx("2026-04-20", "expense", "Bills", 90000, "Roof")
+	fl = append(fl, early)
+	c := Count(fl, nil, Links{})
+	u := Find(c, "2026-04-01", "2026-07-31", nil, time.Date(2026, 8, 1, 0, 0, 0, 0, time.Local), Links{})
+	got := map[string]Item{}
+	for _, it := range u.Items {
+		got[it.Title] = it
+	}
+	// July's rent: Kirija paid 700.00 in March–June → regular, not flagged.
+	// The plumber: Bills in the year before = 19 utilities (4 × 20.00, 21.00,
+	// 22.00, 23.00 and 3 × 24.00), 5 rents and the roof: 25 values, median
+	// (13th) 23.00; distances 0 ×4, 1.00 ×7, 2.00 ×4, 3.00 ×4, … → MAD 2.00;
+	// m/4 = 5.75 → threshold 23.00 + 23.00 = 46.00 → unusual.
+	if _, ok := got["Kirija"]; ok {
+		t.Fatal("the rent is regular")
+	}
+	if p, ok := got["Plumber"]; !ok || p.Threshold != 4600 || p.Median != 2300 {
+		t.Fatalf("plumber %+v", p)
+	}
+	if _, ok := got["Roof"]; ok {
+		t.Fatal("April is too early to judge")
+	}
+	// judged: June and July (3+ complete months before: from March, which
+	// starts on the 1st). Regular: each month the rent and the 4 utilities
+	// within 10 % of two earlier ones (2300 vs 2100, 2200; 2400 vs 2200,
+	// 2300) = 5 + 5. Too early: April's 4 utilities, rent and the roof (6),
+	// May's 5 (only March and April before it) = 11.
+	if u.Regular != 10 || u.TooEarly != 11 {
+		t.Fatalf("regular %d too early %d", u.Regular, u.TooEarly)
+	}
+}

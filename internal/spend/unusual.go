@@ -12,6 +12,11 @@ import (
 // The rules, as a person would check them by hand. Only confirmed expenses
 // count (possible duplicates wait, transfers are not spending).
 //
+//	History      an expense is judged only when at least 3 complete months
+//	             of Money history come before its month (the first,
+//	             half-logged month does not count)
+//	Regular      the same payee paid about the same (within 10 %) at least
+//	             twice in the 365 days before: a regular payment, not unusual
 //	Floor        5 % of the median monthly spending over the 6 complete
 //	             months before (anything smaller is never flagged)
 //	Category     the expenses of the same top-level category in the 365 days
@@ -38,6 +43,9 @@ const (
 	RarePct     = 90
 	MonthWindow = 6
 	MonthMin    = 3
+	JudgeMin    = 3  // complete months of history before an expense's month
+	RegularMin  = 2  // earlier payments to the same payee that make it regular
+	RegularPct  = 10 // within this many % of the amount
 )
 
 // DayContext is one row of the day_context model.
@@ -101,6 +109,8 @@ type Unusual struct {
 	Items      []Item     `json:"items"`
 	Months     []CatMonth `json:"months"`
 	Floor      int64      `json:"floor"`
+	TooEarly   int        `json:"too_early"` // expenses in the range with too little history before them
+	Regular    int        `json:"regular"`   // expenses not flagged because they are regular payments
 	Context    struct {
 		Calendar bool `json:"calendar"`
 		Places   bool `json:"places"`
@@ -168,14 +178,29 @@ func Find(c Counted, from, to string, days map[string]DayContext, now time.Time,
 		u.Floor = floorFor(monthOf(now))
 	}
 
+	judgeable := func(m Month) bool {
+		n := 0
+		for i := MonthWindow; i >= 1; i-- {
+			if m.Add(-i) >= start {
+				n++
+			}
+		}
+		return n >= JudgeMin
+	}
 	// transactions
 	for i, f := range exp {
-		if !in(f.Date) {
+		if !in(f.Date) || !judgeable(Month(f.Month)) {
+			if in(f.Date) {
+				u.TooEarly++
+			}
 			continue
 		}
 		day, _ := time.ParseInLocation("2006-01-02", f.Date, time.Local)
 		lo := day.AddDate(-1, 0, 0).Format("2006-01-02")
 		var same, all []int64
+		regular := 0
+		amt := f.Home()
+		who := strings.ToLower(f.Label())
 		for _, g := range exp[:i] {
 			if g.Date < lo || g.Date >= f.Date {
 				continue
@@ -184,8 +209,14 @@ func Find(c Counted, from, to string, days map[string]DayContext, now time.Time,
 			if g.CategoryTop == f.CategoryTop {
 				same = append(same, g.Home())
 			}
+			if strings.ToLower(g.Label()) == who && abs(g.Home()-amt)*100 <= amt*RegularPct {
+				regular++
+			}
 		}
-		amt := f.Home()
+		if regular >= RegularMin {
+			u.Regular++
+			continue
+		}
 		floor := floorFor(Month(f.Month))
 		if amt < floor || amt <= 0 {
 			continue
@@ -254,7 +285,7 @@ func Find(c Counted, from, to string, days map[string]DayContext, now time.Time,
 				w = append(w, tot[cm{p, k.cat}])
 			}
 		}
-		if len(w) < MonthMin {
+		if len(w) < MonthMin || !judgeable(k.m) {
 			continue
 		}
 		md := median(w)

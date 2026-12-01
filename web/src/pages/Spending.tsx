@@ -102,7 +102,7 @@ function View({ v, data, cur, part, setPart, reload }: { v: UnusualView; data: S
           <div className="cost-amt tnum">{(l.original / 100).toLocaleString(undefined, { minimumFractionDigits: 2 })} {l.currency}</div>
         </div></li>
       ))}</ul> : <Empty title="Nothing left out" icon="check-circle" />)}
-      <p className="muted small">Nothing below {money(v.floor, cur, { whole: true })} (5 % of a usual month’s spending) is flagged.</p>
+      <p className="muted small">Nothing below {money(v.floor, cur, { whole: true })} (5 % of a usual month’s spending) is flagged{v.regular ? `, nor ${v.regular} regular payments (the same payee, about the same amount, at least twice in the year before)` : ''}.{v.too_early ? ` ${v.too_early} expenses in this period are not judged: their month has fewer than 3 complete months of Money history before it.` : ''}</p>
       <Counting rules={data.rules} />
     </>
   )

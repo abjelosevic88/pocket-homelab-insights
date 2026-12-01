@@ -125,7 +125,7 @@ var Rules = []Rule{
 	},
 	{
 		ID: "unusual_spend", Name: "Unusual spending", View: "spending",
-		Grain:      "One Money expense, compared with the same top-level category in the year before it (at least 5: median m, spread s = the larger of the median distance from m and m/4; unusual from m + 4·s), or, for a rare category, with every expense of that year (the 90th percentile; at least 20). Months: a category's month total against the median of the six months before (at least 3): unusual from twice that median.",
+		Grain:      "One Money expense, compared with the same top-level category in the year before it (at least 5: median m, spread s = the larger of the median distance from m and m/4; unusual from m + 4·s), or, for a rare category, with every expense of that year (the 90th percentile; at least 20). Months: a category's month total against the median of the six months before (at least 3): unusual from twice that median. Never judged: an expense with fewer than 3 complete months of history before its month, and a regular payment (the same payee paid within 10 % of the amount at least twice in the year before).",
 		Date:       "Money's booking date; the context is that day's calendar, visits and weather.",
 		Currency:   "Money's home currency. Nothing below 5 % of a usual month's spending (the median of the six months before) is flagged.",
 		Trace:      "Each item opens its transaction in Money, the Places visit it was paid with, and that day in Calendar.",
