@@ -1,0 +1,129 @@
+{
+ "changes": [
+  {
+   "id": "2",
+   "kind": "listen",
+   "op": "upsert",
+   "record": {
+    "album": "Forge",
+    "album_id": "al9",
+    "artist": "Ben Metal",
+    "artist_id": "ar9",
+    "created_at": "2026-12-01T22:03:59.077Z",
+    "duration": 300,
+    "genre": "Heavy Metal",
+    "id": 2,
+    "ms_played": 280000,
+    "played_at": "2026-11-20T18:30:00Z",
+    "song_id": "s9",
+    "source": "web",
+    "title": "Iron Will"
+   }
+  },
+  {
+   "id": "3",
+   "kind": "listen",
+   "op": "upsert",
+   "record": {
+    "album": "Forge",
+    "album_id": "al9",
+    "artist": "Ben Metal",
+    "artist_id": "ar9",
+    "created_at": "2026-12-01T22:03:59.078Z",
+    "duration": 300,
+    "genre": "Heavy Metal",
+    "id": 3,
+    "ms_played": 300000,
+    "played_at": "2026-11-21T18:30:00Z",
+    "song_id": "s9",
+    "source": "web",
+    "title": "Iron Will"
+   }
+  },
+  {
+   "id": "s9",
+   "kind": "favourite",
+   "op": "upsert",
+   "record": {
+    "album": "Forge",
+    "album_id": "al9",
+    "artist": "Ben Metal",
+    "artist_id": "ar9",
+    "duration": 300,
+    "genre": "Heavy Metal",
+    "id": "s9",
+    "rating": 5,
+    "starred_at": "2026-11-21T10:00:00Z",
+    "title": "Iron Will",
+    "year": 1984
+   }
+  },
+  {
+   "id": "1",
+   "kind": "playlist",
+   "op": "upsert",
+   "record": {
+    "created_at": "2026-12-01T22:03:59.078Z",
+    "duration": 300,
+    "id": 1,
+    "name": "Metal",
+    "refreshed_at": "2026-11-21T10:05:00Z",
+    "song_count": 1,
+    "updated_at": "2026-12-01T22:03:59.078Z"
+   }
+  }
+ ],
+ "complete": true,
+ "cursor": "",
+ "filtered": true,
+ "format": "pocket-records/1",
+ "full": true,
+ "meta": {
+  "app": "pocket-music",
+  "count": 4,
+  "cut": 0,
+  "fields": {
+   "favourite": [
+    "id",
+    "title",
+    "artist",
+    "artist_id",
+    "album",
+    "album_id",
+    "genre",
+    "year",
+    "duration",
+    "starred_at",
+    "rating"
+   ],
+   "listen": [
+    "id",
+    "song_id",
+    "title",
+    "artist",
+    "artist_id",
+    "album",
+    "album_id",
+    "genre",
+    "duration",
+    "played_at",
+    "ms_played",
+    "source",
+    "created_at"
+   ],
+   "playlist": [
+    "id",
+    "name",
+    "song_count",
+    "duration",
+    "refreshed_at",
+    "created_at",
+    "updated_at"
+   ]
+  },
+  "schema_version": "1",
+  "version": "dev"
+ },
+ "more": false,
+ "reset": false
+}

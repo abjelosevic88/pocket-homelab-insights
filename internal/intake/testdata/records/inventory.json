@@ -1,0 +1,133 @@
+{
+ "changes": [
+  {
+   "id": "2",
+   "kind": "item",
+   "op": "upsert",
+   "record": {
+    "archived": true,
+    "barcode": "3165140879463",
+    "brand": "Bosch",
+    "category": "Tools",
+    "created_at": "2026-12-01T21:54:23.890Z",
+    "currency": "BAM",
+    "expiry_date": "",
+    "id": 2,
+    "location": "Garage",
+    "model": "GSR 12V-15",
+    "name": "Cordless drill",
+    "price": 129.9,
+    "purchase_date": "2026-03-14",
+    "quantity": 1,
+    "tags": [
+     "power tools",
+     "diy"
+    ],
+    "unit": "pcs",
+    "updated_at": "2026-12-01T21:54:23.893677196Z"
+   }
+  },
+  {
+   "id": "3",
+   "kind": "item",
+   "op": "upsert",
+   "record": {
+    "archived": false,
+    "barcode": "",
+    "brand": "",
+    "category": "Food",
+    "created_at": "2026-12-01T21:54:23.891Z",
+    "currency": "BAM",
+    "expiry_date": "2027-05-01",
+    "id": 3,
+    "location": "Pantry",
+    "model": "",
+    "name": "Coffee beans",
+    "price": 12.5,
+    "purchase_date": "2026-11-20",
+    "quantity": 2,
+    "tags": [],
+    "unit": "bag",
+    "updated_at": "2026-12-01T21:54:23.892212777Z"
+   }
+  },
+  {
+   "id": "2",
+   "kind": "movement",
+   "op": "upsert",
+   "record": {
+    "created_at": "2026-12-01T21:54:23.890Z",
+    "delta": 1,
+    "id": 2,
+    "item_id": 2,
+    "quantity_after": 1
+   }
+  },
+  {
+   "id": "3",
+   "kind": "movement",
+   "op": "upsert",
+   "record": {
+    "created_at": "2026-12-01T21:54:23.891Z",
+    "delta": 3,
+    "id": 3,
+    "item_id": 3,
+    "quantity_after": 3
+   }
+  },
+  {
+   "id": "4",
+   "kind": "movement",
+   "op": "upsert",
+   "record": {
+    "created_at": "2026-11-25 08:00:00",
+    "delta": -1,
+    "id": 4,
+    "item_id": 3,
+    "quantity_after": 2
+   }
+  }
+ ],
+ "complete": true,
+ "cursor": "",
+ "filtered": true,
+ "format": "pocket-records/1",
+ "full": true,
+ "meta": {
+  "app": "pocket-inventory",
+  "count": 5,
+  "cut": 0,
+  "fields": {
+   "item": [
+    "id",
+    "name",
+    "category",
+    "location",
+    "brand",
+    "model",
+    "barcode",
+    "quantity",
+    "unit",
+    "price",
+    "currency",
+    "purchase_date",
+    "expiry_date",
+    "tags[]",
+    "archived",
+    "created_at",
+    "updated_at"
+   ],
+   "movement": [
+    "id",
+    "item_id",
+    "delta",
+    "quantity_after",
+    "created_at"
+   ]
+  },
+  "schema_version": "1",
+  "version": "dev"
+ },
+ "more": false,
+ "reset": false
+}

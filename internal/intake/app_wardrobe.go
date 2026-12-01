@@ -1,0 +1,71 @@
+package intake
+
+// Pocket Wardrobe: the person's clothes (name, kind, colours, brand, price
+// in minor units, bought date, wears), the days they wore them and their
+// outfits. For the taste model and cost per wear. Never photos, notes,
+// sizes, care notes, the weather or the event's title.
+func init() {
+	Declare(&Spec{
+		App: "wardrobe", Name: "Pocket Wardrobe", AppID: "pocket-wardrobe",
+		Reason: "Read your clothes' names, kinds, colours, brands, prices and purchase dates, the days you wore them and your outfits (never photos, notes or sizes) each night, for your taste and cost per wear",
+		Area:   "Taste model",
+		Icon:   "shirt",
+		Tables: []TableSpec{
+			{Kind: "item", Name: "items", Doc: "Pieces of clothing you have or had, with how often you wore them",
+				Path: "/closet/{id}", Date: "created_at",
+				Cols: []Field{
+					{Col: "name", From: "name"},
+					{Col: "category", From: "category"},
+					{Col: "kind", From: "kind"},
+					{Col: "colors", From: "colors[].name", Type: "LIST"},
+					{Col: "color_hexes", From: "colors[].hex", Type: "LIST"},
+					{Col: "pattern", From: "pattern"},
+					{Col: "material", From: "material"},
+					{Col: "seasons", From: "seasons[]", Type: "LIST"},
+					{Col: "styles", From: "styles[]", Type: "LIST"},
+					{Col: "brand", From: "brand"},
+					{Col: "price_minor", From: "price", Type: "BIGINT"},
+					{Col: "currency", From: "currency"},
+					{Col: "bought_on", From: "bought_on", Type: "DATE"},
+					{Col: "shop", From: "shop"},
+					{Col: "status", From: "status"},
+					{Col: "favourite", From: "favourite", Type: "BOOLEAN"},
+					{Col: "gone", From: "gone"},
+					{Col: "gone_on", From: "gone_on", Type: "DATE"},
+					{Col: "sold_for_minor", From: "sold_for", Type: "BIGINT"},
+					{Col: "wears", From: "wears", Type: "BIGINT"},
+					{Col: "last_worn", From: "last_worn", Type: "DATE"},
+					{Col: "per_wear_minor", From: "per_wear", Type: "BIGINT"},
+					{Col: "source", From: "source"},
+					{Col: "source_ref", From: "source_ref"},
+				}},
+			{Kind: "wear", Name: "wears", Doc: "Days you wore (or planned) clothes, one row per day logged",
+				Path: "/plan", Date: "date",
+				Cols: []Field{
+					{Col: "planned", From: "planned", Type: "BOOLEAN"},
+					{Col: "outfit_id", From: "outfit_id", Type: "BIGINT"},
+					{Col: "item_ids", From: "item_ids[]", Type: "LIST"},
+					{Col: "pieces", From: "item_ids[]", Type: "COUNT"},
+					{Col: "occasion", From: "occasion"},
+					{Col: "event_ref", From: "event_ref"},
+					{Col: "feel", From: "feel", Type: "BIGINT"},
+				}},
+			{Kind: "outfit", Name: "outfits", Doc: "Your saved outfits",
+				Path: "/outfits/{id}", Date: "created_at",
+				Cols: []Field{
+					{Col: "name", From: "name"},
+					{Col: "item_ids", From: "item_ids[]", Type: "LIST"},
+					{Col: "style", From: "style"},
+					{Col: "occasion", From: "occasion"},
+					{Col: "seasons", From: "seasons[]", Type: "LIST"},
+					{Col: "rating", From: "rating", Type: "BIGINT"},
+					{Col: "favourite", From: "favourite", Type: "BOOLEAN"},
+					{Col: "wears", From: "wears", Type: "BIGINT"},
+					{Col: "last_worn", From: "last_worn", Type: "DATE"},
+				}},
+		},
+		View: ViewSpec{Table: "items", Title: "name", Fallback: "(unnamed piece)", Group: "category", Group2: "brand", Group2Name: "Brand",
+			Value: "price_minor", Unit: "money", Currency: "currency", Measure: "Paid for your clothes", GroupTitle: "Category",
+			LeftOut: "price_minor IS NULL OR price_minor = 0", LeftOutWhy: "no price"},
+	})
+}

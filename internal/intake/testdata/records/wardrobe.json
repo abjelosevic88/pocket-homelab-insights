@@ -1,0 +1,211 @@
+{
+ "changes": [
+  {
+   "id": "2",
+   "kind": "item",
+   "op": "upsert",
+   "record": {
+    "bought_on": "2026-02-10",
+    "brand": "Uniqlo",
+    "category": "top",
+    "colors": [
+     {
+      "hex": "#dfe8f5",
+      "name": "light blue"
+     }
+    ],
+    "created_at": "2026-12-01T21:59:54.600Z",
+    "currency": "EUR",
+    "favourite": true,
+    "gone": "",
+    "gone_on": "",
+    "id": 2,
+    "kind": "shirt",
+    "last_worn": "2026-11-12",
+    "material": "cotton",
+    "name": "Oxford shirt",
+    "pattern": "plain",
+    "per_wear": 1995,
+    "price": 3990,
+    "seasons": [
+     "spring",
+     "autumn"
+    ],
+    "shop": "Uniqlo Vienna",
+    "sold_for": null,
+    "source": "money",
+    "source_ref": "tx:9001",
+    "status": "ready",
+    "styles": [
+     "smart_casual"
+    ],
+    "updated_at": "2026-12-01T21:59:54.600Z",
+    "wears": 2
+   }
+  },
+  {
+   "id": "3",
+   "kind": "item",
+   "op": "upsert",
+   "record": {
+    "bought_on": "2023-04-01",
+    "brand": "",
+    "category": "bottom",
+    "colors": [],
+    "created_at": "2026-12-01T21:59:54.602Z",
+    "currency": "EUR",
+    "favourite": false,
+    "gone": "sold",
+    "gone_on": "2026-11-20",
+    "id": 3,
+    "kind": "jeans",
+    "last_worn": "2026-11-10",
+    "material": "",
+    "name": "Old jeans",
+    "pattern": "plain",
+    "per_wear": 5000,
+    "price": 5000,
+    "seasons": [],
+    "shop": "",
+    "sold_for": 1500,
+    "source": "",
+    "source_ref": "",
+    "status": "ready",
+    "styles": [],
+    "updated_at": "2026-12-01T21:59:54.604Z",
+    "wears": 1
+   }
+  },
+  {
+   "id": "1",
+   "kind": "wear",
+   "op": "upsert",
+   "record": {
+    "created_at": "2026-12-01T21:59:54.610Z",
+    "date": "2026-11-10",
+    "event_ref": "calendar:77",
+    "feel": 4,
+    "id": 1,
+    "item_ids": [
+     2,
+     3
+    ],
+    "occasion": "work",
+    "outfit_id": 1,
+    "planned": false
+   }
+  },
+  {
+   "id": "2",
+   "kind": "wear",
+   "op": "upsert",
+   "record": {
+    "created_at": "2026-12-01T21:59:54.612Z",
+    "date": "2026-11-12",
+    "event_ref": "",
+    "feel": 0,
+    "id": 2,
+    "item_ids": [
+     2
+    ],
+    "occasion": "dinner",
+    "outfit_id": null,
+    "planned": false
+   }
+  },
+  {
+   "id": "1",
+   "kind": "outfit",
+   "op": "upsert",
+   "record": {
+    "created_at": "2026-12-01T21:59:54.605Z",
+    "favourite": true,
+    "id": 1,
+    "item_ids": [
+     2,
+     3
+    ],
+    "last_worn": "2026-11-10",
+    "name": "Office Monday",
+    "occasion": "work",
+    "rating": 4,
+    "seasons": [
+     "autumn"
+    ],
+    "style": "smart_casual",
+    "updated_at": "2026-12-01T21:59:54.605Z",
+    "wears": 1
+   }
+  }
+ ],
+ "complete": true,
+ "cursor": "",
+ "filtered": true,
+ "format": "pocket-records/1",
+ "full": true,
+ "meta": {
+  "app": "pocket-wardrobe",
+  "count": 5,
+  "cut": 0,
+  "fields": {
+   "item": [
+    "id",
+    "name",
+    "category",
+    "kind",
+    "colors[].name",
+    "colors[].hex",
+    "pattern",
+    "material",
+    "seasons[]",
+    "styles[]",
+    "brand",
+    "price",
+    "currency",
+    "bought_on",
+    "shop",
+    "status",
+    "favourite",
+    "gone",
+    "gone_on",
+    "sold_for",
+    "wears",
+    "last_worn",
+    "per_wear",
+    "source",
+    "source_ref",
+    "created_at",
+    "updated_at"
+   ],
+   "outfit": [
+    "id",
+    "name",
+    "item_ids[]",
+    "style",
+    "occasion",
+    "seasons[]",
+    "rating",
+    "favourite",
+    "wears",
+    "last_worn",
+    "created_at",
+    "updated_at"
+   ],
+   "wear": [
+    "id",
+    "date",
+    "planned",
+    "outfit_id",
+    "item_ids[]",
+    "occasion",
+    "event_ref",
+    "feel",
+    "created_at"
+   ]
+  },
+  "schema_version": "1",
+  "version": "dev"
+ },
+ "more": false,
+ "reset": false
+}

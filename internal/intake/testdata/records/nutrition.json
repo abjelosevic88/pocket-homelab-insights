@@ -1,0 +1,98 @@
+{
+ "changes": [
+  {
+   "id": "2",
+   "kind": "entry",
+   "op": "upsert",
+   "record": {
+    "amount": 80,
+    "brand": "Mills",
+    "carbs": 48,
+    "created_at": "2026-12-01T22:01:59.233234358Z",
+    "date": "2026-11-20",
+    "fat": 5.6,
+    "fiber": 8,
+    "food_id": 1,
+    "id": 2,
+    "kcal": 296,
+    "meal": "breakfast",
+    "name": "Rolled oats",
+    "protein": 10.4,
+    "qty": 80,
+    "sat_fat": 0.96,
+    "serving": "g",
+    "sodium": 4,
+    "source": "",
+    "sugar": 0.8,
+    "unit": "g",
+    "updated_at": "2026-12-01T22:01:59.233234358Z"
+   }
+  },
+  {
+   "id": "3",
+   "kind": "entry",
+   "op": "upsert",
+   "record": {
+    "amount": 0,
+    "carbs": 52,
+    "created_at": "2026-12-01T22:01:59.235560975Z",
+    "date": "2026-11-21",
+    "fat": 38,
+    "fiber": null,
+    "food_id": null,
+    "id": 3,
+    "kcal": 620,
+    "meal": "lunch",
+    "name": "Burek",
+    "protein": 18,
+    "qty": 1,
+    "sat_fat": null,
+    "serving": "",
+    "sodium": null,
+    "source": "quick",
+    "sugar": null,
+    "unit": "serving",
+    "updated_at": "2026-12-01T22:01:59.235560975Z"
+   }
+  }
+ ],
+ "complete": true,
+ "cursor": "",
+ "filtered": true,
+ "format": "pocket-records/1",
+ "full": true,
+ "meta": {
+  "app": "pocket-nutrition",
+  "count": 2,
+  "cut": 0,
+  "fields": {
+   "entry": [
+    "id",
+    "date",
+    "meal",
+    "food_id",
+    "name",
+    "brand",
+    "qty",
+    "serving",
+    "amount",
+    "unit",
+    "kcal",
+    "protein",
+    "carbs",
+    "fat",
+    "fiber",
+    "sugar",
+    "sat_fat",
+    "sodium",
+    "source",
+    "created_at",
+    "updated_at"
+   ]
+  },
+  "schema_version": "1",
+  "version": "dev"
+ },
+ "more": false,
+ "reset": false
+}
