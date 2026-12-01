@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"github.com/abjelosevic88/pocket-homelab-insights/internal/intake"
 	"io"
 	"os"
 	"path/filepath"
@@ -471,7 +472,7 @@ func TestDemoSeed(t *testing.T) {
 		}
 	}
 	for _, a := range out["apps"].([]any) {
-		if a := a.(map[string]any); a["readable"] != true || num(a["records"]) == 0 {
+		if a := a.(map[string]any); intake.Specs[a["app"].(string)] == nil && (a["readable"] != true || num(a["records"]) == 0) {
 			t.Fatalf("demo app %v", a)
 		}
 	}

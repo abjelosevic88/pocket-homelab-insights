@@ -328,7 +328,7 @@ func TestPrivacyTiersFollowViews(t *testing.T) {
 	h.person("bo@example.com")
 	_, p2 := h.do("bo@example.com", "GET", "/api/v1/privacy", nil)
 	for _, a := range p2["apps"].([]any) {
-		if m := a.(map[string]any); m["tier"] != "A" {
+		if m := a.(map[string]any); m["tier"] != m["default"] {
 			t.Fatalf("bo's tiers changed: %v", m)
 		}
 	}
