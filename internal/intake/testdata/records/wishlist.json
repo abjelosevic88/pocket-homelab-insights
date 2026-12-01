@@ -1,0 +1,106 @@
+{
+ "changes": [
+  {
+   "id": "2",
+   "kind": "wish",
+   "op": "upsert",
+   "record": {
+    "bought_at": "",
+    "bought_currency": "",
+    "bought_price": 0,
+    "bought_store": "",
+    "created_at": "2026-12-01T21:57:25.406159716Z",
+    "currency": "EUR",
+    "id": 2,
+    "inventory_item_id": null,
+    "list_id": 2,
+    "list_kind": "mine",
+    "list_name": "Workshop",
+    "lowest_price": 74900,
+    "money_tx_id": null,
+    "price": 79900,
+    "priority": 3,
+    "quantity": 1,
+    "status": "wanted",
+    "store": "Prusa",
+    "tags": [
+     "making",
+     "tools"
+    ],
+    "target_price": 69900,
+    "title": "3D printer",
+    "updated_at": "2026-12-01T21:57:25.406159716Z"
+   }
+  },
+  {
+   "id": "3",
+   "kind": "wish",
+   "op": "upsert",
+   "record": {
+    "bought_at": "2026-11-28",
+    "bought_currency": "BAM",
+    "bought_price": 4200,
+    "bought_store": "Market",
+    "created_at": "2026-12-01T21:57:25.420910776Z",
+    "currency": "BAM",
+    "id": 3,
+    "inventory_item_id": 41,
+    "list_id": 3,
+    "list_kind": "gifts",
+    "list_name": "Gift ideas",
+    "lowest_price": 4200,
+    "money_tx_id": 9001,
+    "price": 4550,
+    "priority": 2,
+    "quantity": 1,
+    "status": "bought",
+    "store": "",
+    "tags": [],
+    "target_price": 0,
+    "title": "Wool scarf",
+    "updated_at": "2026-12-01T21:57:25.420910776Z"
+   }
+  }
+ ],
+ "complete": true,
+ "cursor": "",
+ "filtered": true,
+ "format": "pocket-records/1",
+ "full": true,
+ "meta": {
+  "app": "pocket-wishlist",
+  "count": 2,
+  "cut": 0,
+  "fields": {
+   "wish": [
+    "id",
+    "list_id",
+    "list_name",
+    "list_kind",
+    "title",
+    "store",
+    "tags[]",
+    "price",
+    "currency",
+    "target_price",
+    "lowest_price",
+    "priority",
+    "quantity",
+    "status",
+    "created_at",
+    "updated_at",
+    "bought_at",
+    "bought_price",
+    "bought_currency",
+    "bought_store",
+    "inventory_item_id",
+    "money_tx_id"
+   ]
+  },
+  "home_currency": "EUR",
+  "schema_version": "1",
+  "version": "dev"
+ },
+ "more": false,
+ "reset": false
+}
