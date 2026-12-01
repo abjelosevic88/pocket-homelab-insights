@@ -119,6 +119,7 @@ func init() {
 		Cols: cols(`app VARCHAR, record_id VARCHAR, date VARCHAR, path VARCHAR, location_id BIGINT, location VARCHAR, home BOOLEAN, code BIGINT, t_min DOUBLE, t_max DOUBLE, precip DOUBLE, snow DOUBLE, wind DOUBLE, sunshine_h DOUBLE, updated_at VARCHAR`)})
 	// the apps read through pocket:records (app_<slug>.go)
 	registerPending()
+	addMentions()
 }
 
 // Table is one clean table of a batch: its schema, its rows (JSON-encodable
