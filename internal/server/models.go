@@ -353,7 +353,9 @@ func (s *Server) dropModels(ctx context.Context, uid int64) {
 
 // rebuildSoon builds a person's models in the background (after a pull).
 func (s *Server) rebuildSoon(uid int64) {
+	s.bg.Add(1)
 	go func() {
+		defer s.bg.Done()
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 		defer cancel()
 		u, err := s.store.GetUser(ctx, uid)

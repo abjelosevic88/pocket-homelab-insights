@@ -50,6 +50,9 @@ type Server struct {
 	coreOK  bool
 	coreErr string
 
+	// background model rebuilds (rebuildSoon); Close waits for them
+	bg sync.WaitGroup
+
 	// one pull, clean-up or compaction at a time per person and app
 	locksMu sync.Mutex
 	locks   map[string]*sync.Mutex
@@ -104,6 +107,7 @@ func New(cfg *config.Config, st *store.Store, log *slog.Logger, webFS fs.FS) *Se
 
 // Close releases the DuckDB engine.
 func (s *Server) Close() {
+	s.bg.Wait()
 	if s.lake != nil {
 		_ = s.lake.Close()
 	}
