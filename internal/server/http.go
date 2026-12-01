@@ -77,6 +77,8 @@ func (s *Server) Router() http.Handler {
 			r.Get("/views/car-costs", s.handleCarCosts)
 			r.Put("/views/car-costs/review", s.handleCarReview)
 			r.Get("/queue", s.handleQueue)
+			r.Get("/matches", s.handleMatches)
+			r.Put("/matches", s.handleMatchDecide)
 			r.Get("/views/projects", s.handleProjects)
 			r.Put("/views/projects/review", s.handleProjectReview)
 			r.Put("/views/projects/clients", s.handleProjectClient)

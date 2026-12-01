@@ -183,7 +183,7 @@ func (s *Server) readable(ctx context.Context, u *store.User, app string) (*stor
 		// each). The next pull asks, and a link found off is cleaned up then.
 		switch src.State {
 		case store.StateRevoked:
-			return src, false, "switched off: " + firstNonEmpty(src.Detail, "the link is off in Pocket Core")
+			return src, false, firstNonEmpty(src.Detail, "switched off: the link is off in Pocket Core")
 		case store.StateMissing:
 			return src, false, "the first pull did not finish: " + src.Detail
 		}

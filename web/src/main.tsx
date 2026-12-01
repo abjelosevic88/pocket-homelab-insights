@@ -19,6 +19,7 @@ import Views from './pages/Views'
 import AppView from './pages/AppView'
 import Timeline from './pages/Timeline'
 import Review from './pages/Review'
+import Matches from './pages/Matches'
 import Coverage from './pages/Coverage'
 import Sources from './pages/Sources'
 import Settings from './pages/Settings'
@@ -53,6 +54,7 @@ function App() {
         <Route path="/apps/:app" element={<AppView />} />
         <Route path="/timeline" element={<Timeline />} />
         <Route path="/review" element={<Review />} />
+        <Route path="/matches" element={<Matches />} />
         <Route path="/coverage" element={<Coverage />} />
         <Route path="/sources" element={<Sources />} />
         <Route path="/ai" element={<AI />} />

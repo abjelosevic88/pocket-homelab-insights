@@ -19,12 +19,16 @@ export function Sidebar({ onNavigate, counts, onPull }: { onNavigate: () => void
     { to: '/timeline', label: 'Timeline', icon: 'activity' },
     { to: '/notebooks', label: 'Notebooks', icon: 'code' },
     { to: '/review', label: 'Review', icon: 'review', count: counts?.pending ? String(counts.pending) : undefined },
+    { to: '/matches', label: 'Places, people, things', icon: 'users' },
     { to: '/weekly', label: 'Weekly review', icon: 'note' },
     { to: '/coverage', label: 'Coverage', icon: 'calendar' },
     { to: '/sources', label: 'Linked apps', icon: 'layers' },
     { to: '/ai', label: 'Pocket AI', icon: 'sparkles' },
   ]
   const demo = !!counts?.sources.length && counts.sources.every(s => s.demo)
+  // apps that hold something (or are read now); the others are listed under Linked apps
+  const shown = (counts?.sources || []).filter(s => s.readable || s.demo || s.snapshot_id != null || s.state === 'complete')
+  const more = (counts?.sources.length || 0) - shown.length
   return (
     <aside className="sidebar" aria-label="Insights">
       <div className="sb-brand">
@@ -45,11 +49,11 @@ export function Sidebar({ onNavigate, counts, onPull }: { onNavigate: () => void
         ))}
       </nav>
 
-      {counts && counts.sources.length > 0 && (
+      {counts && shown.length > 0 && (
         <section className="sb-sec">
           <h4 className="sb-h"><span className="sb-h-btn">Apps</span></h4>
           <div className="sb-apps">
-            {counts.sources.map(s => (
+            {shown.map(s => (
               <Link key={s.app} to={s.readable ? `/apps/${s.app}` : '/sources'} onClick={onNavigate} className="sb-app" title={s.why || STATE_TEXT[s.state]}>
                 <Icon name={APP_ICON[s.app] || 'layers'} size={14} />
                 <span className="grow ellipsis">{s.name.replace('Pocket ', '')}</span>
@@ -57,6 +61,7 @@ export function Sidebar({ onNavigate, counts, onPull }: { onNavigate: () => void
                 <span className="muted small">{s.demo ? 'demo' : s.readable ? (s.last_complete_at ? ago(s.last_complete_at) : '') : 'off'}</span>
               </Link>
             ))}
+            {more > 0 && <Link to="/sources" onClick={onNavigate} className="sb-app muted small"><Icon name="plus" size={14} /><span className="grow ellipsis">{more} more apps can be linked</span></Link>}
           </div>
         </section>
       )}

@@ -49,7 +49,7 @@ import (
 )
 
 // Version changes whenever a step's SQL changes, so old runs are rebuilt.
-const Version = "3.3"
+const Version = "4.0"
 
 // Check kinds.
 const (
@@ -75,12 +75,15 @@ type Check struct {
 
 // Step is one SQL step.
 type Step struct {
-	Name   string   `json:"name"`
-	Layer  string   `json:"layer"` // joined | output
-	Doc    string   `json:"doc"`
-	Reads  []string `json:"reads"`
-	SQL    string   `json:"-"`
-	Checks []Check  `json:"checks"`
+	Name  string   `json:"name"`
+	Layer string   `json:"layer"` // joined | output
+	Doc   string   `json:"doc"`
+	Reads []string `json:"reads"`
+	SQL   string   `json:"-"`
+	// Go builds the step in Go instead of SQL (it creates the temp table
+	// named Name on the connection): the fuzzy matches.
+	Go     func(ctx context.Context, conn *sql.Conn) error `json:"-"`
+	Checks []Check                                         `json:"checks"`
 }
 
 // State tables come from SQLite; they carry no tier of their own.
@@ -454,6 +457,7 @@ func firstNonEmpty(v ...string) string {
 }
 
 func init() {
+	Steps = append(Steps, mentionSteps()...)
 	appSteps = append(appSteps, specSteps()...)
 	for _, st := range appSteps {
 		st.Checks = append(st.Checks, Check{Kind: Unique, Col: "record_id", Doc: "each record once"}, Check{Kind: Dated, Col: "date", Where: "left_out = ''", Doc: "every counted record has a date"})
@@ -696,7 +700,13 @@ func Run(ctx context.Context, conn *sql.Conn, in Input) (*Report, error) {
 			}
 		}
 		if res.State == "ok" {
-			if err := exec(`CREATE OR REPLACE TEMP TABLE ` + st.Name + ` AS ` + st.SQL); err != nil {
+			var err error
+			if st.Go != nil {
+				err = st.Go(ctx, conn)
+			} else {
+				err = exec(`CREATE OR REPLACE TEMP TABLE ` + st.Name + ` AS ` + st.SQL)
+			}
+			if err != nil {
 				res.State, res.Error = "failed", err.Error()
 			} else {
 				res.Rows = count(ctx, conn, st.Name)

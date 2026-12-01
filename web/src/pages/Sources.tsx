@@ -17,13 +17,30 @@ export default function Sources() {
   const [insp, setInsp] = useState<Source | null>(null)
   if (error) return <div className="callout danger"><Icon name="alert" size={15} /><span>{error}</span></div>
   if (!data) return <Loading />
+  const holds = (s: Source) => s.readable || s.demo || s.snapshot_id != null || s.state === 'complete' || s.hidden
+  const held = data.sources.filter(holds)
+  const rest = data.sources.filter(s => !holds(s))
   return (
     <div className="stack loose">
       <div className="home-head"><div className="grow">
         <h2 className="home-title">Linked apps</h2>
-        <p className="muted">Insights reads each app through its Pocket Core link “Copy your data out”, as you, every night. It keeps only the fields it needs, never files. Switching a link off in Core hides that app here at once and deletes what Insights holds from it.</p>
+        <p className="muted">Insights reads each app through a Pocket Core link, as you, every night. The first seven are read through “Copy your data out”. Every app added since is read only through “Read the listed fields of your records”: the app itself sends just the fields it lists, never file contents, message bodies or notes. Insights keeps only the fields it needs. Switching a link off in Core hides that app here at once and deletes what Insights holds from it.</p>
       </div></div>
-      <div className="stack">{data.sources.map(s => <SourceCard key={s.app} s={s} onInspect={() => setInsp(s)} />)}</div>
+      <div className="stack">{held.map(s => <SourceCard key={s.app} s={s} onInspect={() => setInsp(s)} />)}</div>
+      {rest.length > 0 && <section className="stack">
+        <h3 className="group-h">Not linked yet ({rest.length})</h3>
+        <p className="muted small">Switch a link on in Pocket Core (Apps → Pocket Insights) and Insights reads it at its next nightly pull, or press Pull now. Nothing is read before that.</p>
+        <div className="scroll-x"><table className="table compact">
+          <thead><tr><th>App</th><th>What it would read</th><th>Now</th></tr></thead>
+          <tbody>{rest.map(s => (
+            <tr key={s.app}>
+              <td><Icon name={APP_ICON[s.app] || 'layers'} size={13} /> {s.name}</td>
+              <td className="muted small">{s.reason}</td>
+              <td className="muted small">{s.why || STATE_TEXT[s.state]}</td>
+            </tr>
+          ))}</tbody>
+        </table></div>
+      </section>}
       <p className="muted small">Insights holds {fmtBytes(data.lake_bytes)} of snapshots for you. Vault and Wallet are never linked.</p>
       <ExportCost />
       <Demo />

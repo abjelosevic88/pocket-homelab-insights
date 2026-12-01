@@ -44,6 +44,17 @@ func (s *Server) pull(ctx context.Context, u *store.User, app, trigger string) (
 	defer l.Unlock()
 	epoch := s.epochOf(u.ID, app)
 
+	// an app Insights holds nothing of, with its link off: no pull to record
+	// (dozens of apps can be linked; most people switch on a few)
+	if src, err := s.store.GetSource(ctx, u.ID, app); err == nil && src.SnapshotID == nil && !src.Hidden && !src.Demo && s.links.Configured() {
+		if g, why := s.grantFor(ctx, u, app); g == grantOff {
+			if src.State != store.StateRevoked || src.Detail != "switched off: "+why {
+				_ = s.store.SetSourceState(ctx, u.ID, app, store.StateRevoked, "switched off: "+why)
+			}
+			return &store.Pull{UserID: u.ID, App: app, Trigger: trigger, State: store.StateRevoked, Reason: "switched off: " + why}, nil
+		}
+	}
+
 	id, err := s.store.StartPull(ctx, u.ID, app, trigger)
 	if err != nil {
 		return nil, err

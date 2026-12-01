@@ -38,6 +38,20 @@ type CalEvent struct {
 	UpdatedAt string `json:"updated_at"`
 }
 
+// CalPerson is someone an event was with (an attendee or the organiser):
+// their name and e-mail address, nothing else.
+type CalPerson struct {
+	App      string `json:"app"`
+	RecordID string `json:"record_id"` // "person:<uid>:<email or name>"
+	Date     string `json:"date"`      // the event's (first) day
+	Path     string `json:"path"`
+	Series   string `json:"series"`
+	Event    string `json:"event"`
+	Name     string `json:"name"`
+	Email    string `json:"email"`
+	Role     string `json:"role"` // attendee | organizer
+}
+
 // Calendar reads GET /api/v1/export.ics of Pocket Calendar: every event of
 // the person's own calendars as iCalendar, each with its calendar's name
 // (X-WR-CALNAME). Descriptions, attendees, organisers, alarms and links are
@@ -62,7 +76,7 @@ var (
 )
 
 var calKept = []string{"VCALENDAR", "VCALENDAR.PRODID", "VCALENDAR.X-POCKET-SCHEMA", "VCALENDAR.VEVENT"}
-var calEventKept = []string{"UID", "SUMMARY", "LOCATION", "DTSTART", "DTEND", "DURATION", "RRULE", "RDATE", "EXDATE", "RECURRENCE-ID", "STATUS", "TRANSP", "X-WR-CALNAME", "LAST-MODIFIED", "DTSTAMP"}
+var calEventKept = []string{"UID", "SUMMARY", "LOCATION", "DTSTART", "DTEND", "DURATION", "RRULE", "RDATE", "EXDATE", "RECURRENCE-ID", "STATUS", "TRANSP", "X-WR-CALNAME", "LAST-MODIFIED", "DTSTAMP", "ATTENDEE", "ORGANIZER"}
 
 func (Calendar) Read(r io.Reader, max int64, insp *Inspector) (*Batch, int64, error) {
 	b := &Batch{App: "calendar", Schema: "calendar/1"}
@@ -265,7 +279,61 @@ func (Calendar) Read(r io.Reader, max int64, insp *Inspector) (*Batch, int64, er
 	for _, row := range et.Rows {
 		et.IDs = append(et.IDs, row.(CalEvent).RecordID)
 	}
-	b.Extra = []Table{et}
+	// who an event was with (name and e-mail address only): for matching
+	// people across Contacts, Calendar and Mail
+	pt := Table{Schema: Schemas["calendar_people"]}
+	seenP := map[string]bool{}
+	for _, uid := range order {
+		s := byUID[uid]
+		comps := []*icsComp{}
+		if s.master != nil {
+			comps = append(comps, s.master)
+		}
+		for _, c := range s.overrides {
+			comps = append(comps, c)
+		}
+		for _, c := range comps {
+			if strings.EqualFold(propVal(c, "STATUS"), "CANCELLED") {
+				continue
+			}
+			st, sp, ok := eventSpan(c)
+			if !ok {
+				continue
+			}
+			date := st.Format("2006-01-02")
+			if !sp.allDay {
+				date = st.In(time.Local).Format("2006-01-02")
+			}
+			for _, role := range []string{"ATTENDEE", "ORGANIZER"} {
+				for _, p := range c.all(role) {
+					email := strings.ToLower(strings.TrimSpace(p.Value))
+					if i := strings.Index(strings.ToLower(email), "mailto:"); i >= 0 {
+						email = strings.TrimSpace(email[i+7:])
+					}
+					if !strings.Contains(email, "@") {
+						email = ""
+					}
+					name := icsText(strings.Trim(p.Params["CN"], `"`))
+					key := firstOf(email, strings.ToLower(name))
+					if key == "" {
+						continue
+					}
+					id := "person:" + uid + ":" + key
+					if seenP[id] {
+						continue
+					}
+					seenP[id] = true
+					pt.Rows = append(pt.Rows, CalPerson{App: "calendar", RecordID: id, Date: date, Path: "/day/" + date, Series: uid,
+						Event: firstOf(icsText(propVal(c, "SUMMARY")), "(No title)"), Name: name, Email: email, Role: strings.ToLower(role)})
+				}
+			}
+		}
+	}
+	sort.Slice(pt.Rows, func(i, j int) bool { return pt.Rows[i].(CalPerson).RecordID < pt.Rows[j].(CalPerson).RecordID })
+	for _, row := range pt.Rows {
+		pt.IDs = append(pt.IDs, row.(CalPerson).RecordID)
+	}
+	b.Extra = []Table{et, pt}
 	b.Records = len(et.Rows)
 	return b, n, nil
 }

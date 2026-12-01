@@ -12,6 +12,7 @@ import (
 
 	"github.com/abjelosevic88/pocket-homelab-insights/internal/carcost"
 	"github.com/abjelosevic88/pocket-homelab-insights/internal/lake"
+	"github.com/abjelosevic88/pocket-homelab-insights/internal/match"
 	"github.com/abjelosevic88/pocket-homelab-insights/internal/projecteco"
 	"github.com/abjelosevic88/pocket-homelab-insights/internal/spend"
 	"github.com/abjelosevic88/pocket-homelab-insights/internal/store"
@@ -30,7 +31,7 @@ import (
 
 // cleanItem is one thing waiting for the person.
 type cleanItem struct {
-	Kind     string `json:"kind"` // car | money | work | project_client
+	Kind     string `json:"kind"` // car | money | work | project_client | match
 	Key      string `json:"key"`  // the pair, or the project id
 	Date     string `json:"date,omitempty"`
 	Title    string `json:"title"`
@@ -163,6 +164,20 @@ func (s *Server) quality(ctx context.Context, u *store.User) (*quality, error) {
 			}
 		}
 	}
+	// the same place, person or thing in two apps? (fuzzy links)
+	if dec, err := s.matchDecisions(ctx, u.ID); err == nil {
+		for _, class := range match.Classes {
+			mc := s.matchesOf(ctx, u, ms, class, dec)
+			for _, it := range mc.Pending {
+				n := it.A.Records + it.B.Records
+				byKind["match"] = append(byKind["match"], cleanItem{Kind: "match", Key: it.Pair, Title: it.A.Name + " and " + it.B.Name,
+					Detail: "the same " + class + "? In " + firstNonEmpty(it.A.AppName, it.A.App) + " and " + firstNonEmpty(it.B.AppName, it.B.App) + ": " + it.Reason,
+					Stake: fmt.Sprintf("same: their %d records count as one %s · different: they stay apart", n, class), URLs: nonEmpty(it.A.URL, it.B.URL),
+					// the least certain first, then the ones that name the most records
+					weight: 0.02*math.Min(1, float64(n)/20) + 0.01*(1-math.Abs(it.Score-0.8))})
+			}
+		}
+	}
 	for k := range byKind {
 		sort.SliceStable(byKind[k], func(i, j int) bool { return byKind[k][i].weight > byKind[k][j].weight })
 		q.Waiting += len(byKind[k])
@@ -183,7 +198,7 @@ func (s *Server) quality(ctx context.Context, u *store.User) (*quality, error) {
 // week's cleanup has a few of every kind waiting.
 func pickCleanup(byKind map[string][]cleanItem, n int) []cleanItem {
 	out := []cleanItem{}
-	kinds := []string{"car", "money", "work", "project_client"}
+	kinds := []string{"car", "money", "work", "project_client", "match"}
 	for i := 0; len(out) < n; i++ {
 		added := false
 		for _, k := range kinds {

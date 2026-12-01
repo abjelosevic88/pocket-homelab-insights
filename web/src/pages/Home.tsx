@@ -104,7 +104,7 @@ export default function Home() {
       <section>
         <h3 className="group-h">Linked apps</h3>
         <div className="tiles">
-          {data.sources.map(s => (
+          {data.sources.filter(s => s.readable || s.demo || s.snapshot_id != null || s.state === 'complete' || s.hidden).map(s => (
             <Link key={s.app} to="/sources" className="tile">
               <div className="tile-head"><span className="tile-ico"><Icon name={APP_ICON[s.app] || 'layers'} size={14} /></span><span className="tile-name">{s.name}</span></div>
               <div className="tile-main"><span className={`dot ${s.readable ? (s.state === 'complete' ? 'ok' : 'warn') : 'off'}`} /><span>{s.demo ? 'Demo data' : s.readable ? STATE_TEXT[s.state] : 'Not shown'}</span></div>

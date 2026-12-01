@@ -9,12 +9,12 @@ import { MoneyPairCard, PairCardExport as PairCard, WorkPairCard } from './PairC
 import { canOpen, hours, money } from '../lib/insights'
 import { fmtDate } from '../lib/format'
 
-type CleanItem = { kind: 'car' | 'money' | 'work' | 'project_client'; key: string; date?: string; title: string; detail: string; amount?: number; currency?: string; minutes?: number; stake: string; urls?: string[]; project_id?: number; client_id?: number; client?: string }
+type CleanItem = { kind: 'car' | 'money' | 'work' | 'project_client' | 'match'; key: string; date?: string; title: string; detail: string; amount?: number; currency?: string; minutes?: number; stake: string; urls?: string[]; project_id?: number; client_id?: number; client?: string }
 type FieldTip = { id: string; app: string; app_name: string; field: string; text: string; missing: number; of: number; share: number; helps: string; url?: string }
 type Quality = { cleanup: CleanItem[]; waiting: number; resolved: number; field: FieldTip | null; also: FieldTip[] }
 
-const REVIEW_URL: Record<string, string> = { car: '/views/car-costs/review', money: '/views/spending/review', work: '/views/projects/review' }
-const KIND: Record<string, string> = { car: 'Car cost', money: 'Money', work: 'Work session', project_client: 'Project' }
+const REVIEW_URL: Record<string, string> = { car: '/views/car-costs/review', money: '/views/spending/review', work: '/views/projects/review', match: '/matches' }
+const KIND: Record<string, string> = { car: 'Car cost', money: 'Money', work: 'Work session', project_client: 'Project', match: 'Across apps' }
 
 /** The data quality loop: this week's cleanup and the one field worth logging. */
 export function QualityPanel({ onDone }: { onDone?: () => void }) {
@@ -75,6 +75,7 @@ export default function Review() {
         <p className="muted">Two records that look the same (same day, same amount or length) but share no id could be one thing or two. Until you decide, they are shown beside the totals, never in them.</p>
       </div></div>
       <QualityPanel onDone={reload} />
+      <div className="callout info"><Icon name="users" size={15} /><span className="grow">The same place, person or thing in two apps (a café in Places and Money, a person in Contacts and Mail) is confirmed under <Link to="/matches">Places, people and things</Link>.</span></div>
       <h3 className="group-h">Car costs: Garage and Money</h3>
       {!data.available ? (
         <div className="callout"><Icon name="lock" size={15} /><span>Not shown: {(data.blocked || []).map(b => `${b.name}: ${b.why}`).join('; ')}. <Link to="/sources">Linked apps</Link></span></div>

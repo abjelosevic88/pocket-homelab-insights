@@ -22,8 +22,11 @@ export function moneyShort(minor: number, currency: string): string {
   }
 }
 
-export const APP_NAME: Record<string, string> = { garage: 'Pocket Garage', money: 'Pocket Money', time: 'Pocket Time', invoicing: 'Pocket Invoicing', calendar: 'Pocket Calendar', places: 'Pocket Places', weather: 'Pocket Weather' }
-export const APP_ICON: Record<string, string> = { garage: 'wrench', money: 'wallet', time: 'clock', invoicing: 'receipt', calendar: 'calendar', places: 'pin', weather: 'cloud' }
+export const APP_NAME: Record<string, string> = { garage: 'Pocket Garage', money: 'Pocket Money', time: 'Pocket Time', invoicing: 'Pocket Invoicing', calendar: 'Pocket Calendar', places: 'Pocket Places', weather: 'Pocket Weather',
+  // read through pocket:records (stage 7)
+  notes: 'Pocket Notes', tasks: 'Pocket Tasks', projects: 'Pocket Projects', flows: 'Pocket Flows', day: 'Pocket Day', bookshelf: 'Pocket Bookshelf', reader: 'Pocket Reader', library: 'Pocket Library', podcasts: 'Pocket Podcasts', audiobooks: 'Pocket Audiobooks', clips: 'Pocket Clips', music: 'Pocket Music', nutrition: 'Pocket Nutrition', wishlist: 'Pocket Wishlist', wardrobe: 'Pocket Wardrobe', inventory: 'Pocket Inventory', printfarm: 'Pocket Print Farm', home: 'Pocket Home', parcels: 'Pocket Parcels', renewals: 'Pocket Renewals', travel: 'Pocket Travel', habits: 'Pocket Habits', health: 'Pocket Health', movement: 'Pocket Movement', trails: 'Pocket Trails', contacts: 'Pocket Contacts', mail: 'Pocket Mail', photos: 'Pocket Photos', files: 'Pocket Files', documents: 'Pocket Documents' }
+export const APP_ICON: Record<string, string> = { garage: 'wrench', money: 'wallet', time: 'clock', invoicing: 'receipt', calendar: 'calendar', places: 'pin', weather: 'cloud',
+  notes: 'note', tasks: 'check-square', projects: 'target', flows: 'zap', day: 'today', bookshelf: 'journal', reader: 'rss', library: 'archive', podcasts: 'headphones', audiobooks: 'headphones', clips: 'link', music: 'music', nutrition: 'utensils', wishlist: 'gift', wardrobe: 'tag', inventory: 'package', printfarm: 'layers', home: 'home', parcels: 'package', renewals: 'repeat', travel: 'plane', habits: 'habit', health: 'heart-pulse', movement: 'run', trails: 'route', contacts: 'users', mail: 'mail', photos: 'eye', files: 'file', documents: 'file' }
 
 /** An app's short name ("Money"). */
 export function appShort(app: string): string { return (APP_NAME[app] || app).replace('Pocket ', '') }

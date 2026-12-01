@@ -104,6 +104,21 @@ type Spec struct {
 	View    ViewSpec
 	// Area is the plan section-13 area that brought the app in.
 	Area string
+	// Mentions are the places, people and things its tables name, for
+	// matching them across apps (package match).
+	Mentions []MentionSpec
+}
+
+// MentionSpec is one source of mentions in a spec table: SQL expressions
+// over its columns (see model.Mention).
+type MentionSpec struct {
+	Class string // place | person | thing
+	Table string // spec table name
+	Name  string
+	// optional
+	City, Country, Lat, Lng, Email, Detail, Amount, Currency, Where, Unnest string
+	// Link: "<app>:<record_id>" of another app's record this one names
+	Link string
 }
 
 // Specs are the apps read through pocket:records, by slug.
