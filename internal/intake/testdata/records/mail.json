@@ -1,0 +1,136 @@
+{
+ "changes": [
+  {
+   "id": "1",
+   "kind": "message",
+   "op": "upsert",
+   "record": {
+    "account_id": 1,
+    "attachments": 2,
+    "cc": [],
+    "date": "2026-10-20T09:30:00Z",
+    "folder": "Inbox",
+    "folder_role": "inbox",
+    "from": {
+     "addr": "ana@x.org",
+     "name": "Ana Novak"
+    },
+    "id": 1,
+    "seen": false,
+    "size": 0,
+    "thread": "75bab6f9733e2b3d",
+    "to": [
+     "alice@example.com"
+    ]
+   }
+  },
+  {
+   "id": "2",
+   "kind": "message",
+   "op": "upsert",
+   "record": {
+    "account_id": 1,
+    "attachments": 0,
+    "cc": [],
+    "date": "2026-10-19T09:00:00Z",
+    "folder": "Sent",
+    "folder_role": "sent",
+    "from": {
+     "addr": "alice@example.com",
+     "name": ""
+    },
+    "id": 2,
+    "seen": true,
+    "size": 0,
+    "thread": "f66a6454bcda113e",
+    "to": [
+     "ana@x.org",
+     "zoran@y.org"
+    ]
+   }
+  },
+  {
+   "id": "3",
+   "kind": "message",
+   "op": "upsert",
+   "record": {
+    "account_id": 1,
+    "attachments": 1,
+    "cc": [
+     "boss@hr.example"
+    ],
+    "date": "2026-11-01T22:04:46Z",
+    "folder": "Work",
+    "folder_role": "",
+    "from": {
+     "addr": "hana@hr.example",
+     "name": "Hana Ruiz"
+    },
+    "id": 3,
+    "seen": true,
+    "size": 48213,
+    "thread": "2f1da44f68e3d68d",
+    "to": [
+     "alice@example.com"
+    ]
+   }
+  },
+  {
+   "id": "4",
+   "kind": "message",
+   "op": "upsert",
+   "record": {
+    "account_id": 1,
+    "attachments": 0,
+    "cc": [],
+    "date": "2026-11-01T22:04:46Z",
+    "folder": "Sent",
+    "folder_role": "sent",
+    "from": {
+     "addr": "alice@example.com",
+     "name": "Alice"
+    },
+    "id": 4,
+    "seen": true,
+    "size": 0,
+    "thread": "2f1da44f68e3d68d",
+    "to": [
+     "hana@hr.example"
+    ]
+   }
+  }
+ ],
+ "complete": true,
+ "cursor": "",
+ "filtered": true,
+ "format": "pocket-records/1",
+ "full": true,
+ "meta": {
+  "app": "pocket-mail",
+  "count": 4,
+  "cut": 0,
+  "fields": {
+   "message": [
+    "id",
+    "date",
+    "account_id",
+    "folder",
+    "folder_role",
+    "from.name",
+    "from.addr",
+    "to[]",
+    "cc[]",
+    "thread",
+    "attachments",
+    "size",
+    "seen"
+   ]
+  },
+  "schema_version": "1",
+  "source": "the copy of your mail kept in Pocket Mail",
+  "version": "0.6.0",
+  "window": "messages dated in the last 24 months, at most 50000 (newest first)"
+ },
+ "more": false,
+ "reset": false
+}
