@@ -106,4 +106,3 @@ func TestPairedQueries(t *testing.T) {
 		t.Fatalf("%d pairs: %v", pairs, err)
 	}
 }
-
