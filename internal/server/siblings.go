@@ -10,6 +10,8 @@ import (
 
 	core "github.com/abjelosevic88/pocket-homelab-core/sdk"
 	"github.com/abjelosevic88/pocket-homelab-core/sdk/appkit"
+	"github.com/abjelosevic88/pocket-homelab-insights/internal/appview"
+	"github.com/abjelosevic88/pocket-homelab-insights/internal/intake"
 	"github.com/abjelosevic88/pocket-homelab-insights/internal/store"
 )
 
@@ -27,23 +29,50 @@ import (
 
 const scopeExport = "move:export"
 
+// scopeRecords is the route that filters at the source (Pocket Core SDK,
+// docs/records.md): only the fields the app lists, never file contents,
+// message bodies or notes. Every app added from stage 7 on is read only
+// through it; its export is never asked for.
+const scopeRecords = "pocket:records"
+
 // sourceApp is one app Insights reads.
 type sourceApp struct {
 	slug, name string
 	reason     string
 	path       string // the KindPocket export (the app's Portable declaration)
+	// records: read only through pocket:records (no export, no fallback)
+	records bool
+}
+
+// scope is the link scope Insights holds for the app.
+func (a sourceApp) scope() string {
+	if a.records {
+		return scopeRecords
+	}
+	return scopeExport
 }
 
 var (
-	appGarage  = sourceApp{"garage", "Pocket Garage", "Read your service records, repairs and fill-ups (not their documents) each night, for the car-cost view", "/api/v1/export.json"}
-	appMoney   = sourceApp{"money", "Pocket Money", "Read your transactions and categories (not receipts or attachments) each night, for the car-cost view", "/api/v1/export/money.json"}
-	appTime    = sourceApp{"time", "Pocket Time", "Read your projects and time entries (not their notes) each night, for project economics", "/api/v1/export.json"}
-	appInvoic  = sourceApp{"invoicing", "Pocket Invoicing", "Read your clients' names, invoices, payments and time entries (no addresses, e-mails, notes or attachments) each night, for project economics", "/api/v1/export.json"}
-	appCal     = sourceApp{"calendar", "Pocket Calendar", "Read your own calendars' events (titles, places and times; not descriptions, guests or attachments) each night, as context for unusual spending", "/api/v1/export.ics"}
-	appPlaces  = sourceApp{"places", "Pocket Places", "Read your places and visits (not notes or who you were with) each night, as context for unusual spending", "/api/v1/export.json"}
-	appWeather = sourceApp{"weather", "Pocket Weather", "Read your weather diary (not your notes) each night, as context for unusual spending", "/api/v1/export.json"}
+	appGarage  = sourceApp{"garage", "Pocket Garage", "Read your service records, repairs and fill-ups (not their documents) each night, for the car-cost view", "/api/v1/export.json", false}
+	appMoney   = sourceApp{"money", "Pocket Money", "Read your transactions and categories (not receipts or attachments) each night, for the car-cost view", "/api/v1/export/money.json", false}
+	appTime    = sourceApp{"time", "Pocket Time", "Read your projects and time entries (not their notes) each night, for project economics", "/api/v1/export.json", false}
+	appInvoic  = sourceApp{"invoicing", "Pocket Invoicing", "Read your clients' names, invoices, payments and time entries (no addresses, e-mails, notes or attachments) each night, for project economics", "/api/v1/export.json", false}
+	appCal     = sourceApp{"calendar", "Pocket Calendar", "Read your own calendars' events (titles, places and times; not descriptions, guests or attachments) each night, as context for unusual spending", "/api/v1/export.ics", false}
+	appPlaces  = sourceApp{"places", "Pocket Places", "Read your places and visits (not notes or who you were with) each night, as context for unusual spending", "/api/v1/export.json", false}
+	appWeather = sourceApp{"weather", "Pocket Weather", "Read your weather diary (not your notes) each night, as context for unusual spending", "/api/v1/export.json", false}
 	sourceApps = []sourceApp{appGarage, appMoney, appTime, appInvoic, appCal, appPlaces, appWeather}
 )
+
+// the apps read through pocket:records (intake specs, app_<slug>.go)
+func init() {
+	for _, slug := range intake.SpecApps() {
+		sp := intake.Specs[slug]
+		sourceApps = append(sourceApps, sourceApp{slug: sp.App, name: sp.Name, reason: sp.Reason, path: recordsPath, records: true})
+		v := sp.View
+		appview.Metas[slug] = appview.Meta{Measure: firstNonEmpty(v.Measure, "Records"), Group: firstNonEmpty(v.GroupTitle, "By group"), Group2: v.Group2Name,
+			Unresolved: firstNonEmpty(v.Review, "Nothing to review inside "+sp.Name+".")}
+	}
+}
 
 func sourceBySlug(slug string) (sourceApp, bool) {
 	for _, a := range sourceApps {
@@ -60,7 +89,7 @@ func sourceBySlug(slug string) (sourceApp, bool) {
 func linkUses() []core.Use {
 	out := make([]core.Use, 0, len(sourceApps)+1)
 	for _, a := range sourceApps {
-		out = append(out, core.Use{App: a.slug, Scopes: []string{scopeExport}, Reason: a.reason})
+		out = append(out, core.Use{App: a.slug, Scopes: []string{a.scope()}, Reason: a.reason})
 	}
 	out = append(out, core.Use{App: destNotes, Scopes: []string{core.ScopeCapture}, Reason: "Write your weekly review into Pocket Notes once a week (only after you approve it in Insights, and only Tier A data)"})
 	return out
@@ -111,8 +140,9 @@ func (s *Server) grantFor(ctx context.Context, u *store.User, app string) (grant
 	if err != nil {
 		return grantUnknown, "Pocket Core did not answer: " + err.Error()
 	}
+	a, _ := sourceBySlug(app)
 	for _, l := range list {
-		if l.Scope == scopeExport {
+		if l.Scope == a.scope() {
 			if l.On {
 				return grantOn, ""
 			}
@@ -146,6 +176,18 @@ func (s *Server) readable(ctx context.Context, u *store.User, app string) (*stor
 	src, err := s.store.GetSource(ctx, u.ID, app)
 	if err != nil {
 		return nil, false, err.Error()
+	}
+	if src.SnapshotID == nil && !src.Hidden && !src.Demo {
+		// Insights holds nothing of this app: nothing to hide or delete, so
+		// Core is not asked (with dozens of apps, every page would ask about
+		// each). The next pull asks, and a link found off is cleaned up then.
+		switch src.State {
+		case store.StateRevoked:
+			return src, false, "switched off: " + firstNonEmpty(src.Detail, "the link is off in Pocket Core")
+		case store.StateMissing:
+			return src, false, "the first pull did not finish: " + src.Detail
+		}
+		return src, false, "not pulled yet"
 	}
 	g, why := s.grantFor(ctx, u, app)
 	switch g {

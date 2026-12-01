@@ -48,7 +48,7 @@ func (f *fakeCore) ActAs(ctx context.Context, email, target string, scopes ...st
 	if f.down {
 		return nil, fmt.Errorf("connection refused")
 	}
-	if len(scopes) != 1 || scopes[0] != scopeExport {
+	if a, _ := sourceBySlug(target); len(scopes) != 1 || scopes[0] != a.scope() {
 		return nil, &core.LinkError{Reason: "not_declared", Message: "scope"}
 	}
 	if !f.on[email+"/"+target] {
@@ -68,7 +68,8 @@ func (f *fakeCore) LinkStatus(ctx context.Context, email, target string) ([]core
 	if !on {
 		st = "off_person"
 	}
-	scope := scopeExport
+	a, _ := sourceBySlug(target)
+	scope := a.scope()
 	if target == destNotes {
 		scope = core.ScopeCapture
 	}

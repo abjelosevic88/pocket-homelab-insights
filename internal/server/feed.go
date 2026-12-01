@@ -35,6 +35,10 @@ import (
 
 const changesPath = "/api/v1/pocket/changes"
 
+// recordsPath is the route that filters at the source (pocket:records): the
+// feed's shape, always a full listing.
+const recordsPath = "/api/v1/pocket/records"
+
 const mirrorFile = "feed-mirror.json.gz"
 
 func (s *Server) mirrorPath(uid int64, app string) (string, error) {
@@ -66,7 +70,11 @@ func (s *Server) readFeed(ctx context.Context, u *store.User, a sourceApp, spec 
 
 	why := ""
 	src, _ := s.store.GetSource(ctx, u.ID, a.slug)
+	route := changesPath
 	switch {
+	case a.records:
+		// the filtered route lists everything every time
+		route, why = recordsPath, "the listed fields of every record"
 	case old == nil:
 		why = "no mirror yet"
 	case trigger == "gate":
@@ -82,7 +90,7 @@ func (s *Server) readFeed(ctx context.Context, u *store.User, a sourceApp, spec 
 	var total int64
 	first := true
 	get := func(q string) (*intake.FeedPage, *feedRead) {
-		req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimRight(base, "/")+changesPath+"?"+q, nil)
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimRight(base, "/")+route+"?"+q, nil)
 		if err != nil {
 			return nil, &feedRead{note: err.Error()}
 		}
@@ -141,12 +149,18 @@ func (s *Server) readFeed(ctx context.Context, u *store.User, a sourceApp, spec 
 	}
 	if why != "" {
 		mode = "full"
+		if a.records {
+			mode = "records"
+		}
 		pg, fr := get("full=1")
 		if fr != nil {
 			return *fr
 		}
 		if !pg.Full {
 			return feedRead{note: "the feed did not give a full listing"}
+		}
+		if a.records && (!pg.Filtered || pg.Format != intake.RecordsFormat) {
+			return feedRead{note: "the answer is not filtered at the source (pocket:records)"}
 		}
 		m = &intake.Mirror{App: a.slug, FullAt: time.Now().UTC().Format(time.RFC3339)}
 		m.Apply(pg)

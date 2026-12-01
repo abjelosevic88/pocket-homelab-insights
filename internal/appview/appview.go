@@ -203,6 +203,9 @@ func Build(app string, rows []Row, from, to, base string, pending map[string]str
 				continue
 			}
 		}
+		if r.Unit == "count" {
+			val = 1
+		}
 		if app == "weather" {
 			if r.TMax != nil {
 				tmax = append(tmax, *r.TMax)

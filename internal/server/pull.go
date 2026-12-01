@@ -63,7 +63,7 @@ func (s *Server) pull(ctx context.Context, u *store.User, app, trigger string) (
 	if !s.links.Configured() {
 		return finish(store.StateMissing, "there is no Pocket Core on this box")
 	}
-	tok, err := s.links.ActAs(ctx, u.Email, app, scopeExport)
+	tok, err := s.links.ActAs(ctx, u.Email, app, a.scope())
 	if err != nil {
 		if r := linkReasonOf(err); isOffReason(r) {
 			s.revokeLocked(context.WithoutCancel(ctx), u.ID, app, linkText(app, r))
@@ -85,7 +85,7 @@ func (s *Server) pull(ctx context.Context, u *store.User, app, trigger string) (
 	runtime.ReadMemStats(&ms0)
 	t1 := time.Now()
 	read := false
-	if spec, ok := intake.Feeds[app]; ok && s.cfg.ChangeFeed {
+	if spec, ok := intake.Feeds[app]; ok && (s.cfg.ChangeFeed || a.records) {
 		fr := s.readFeed(ctx, u, a, spec, tok.URL, tok.AccessToken, trigger, insp, p)
 		switch {
 		case fr.refused:
@@ -100,6 +100,17 @@ func (s *Server) pull(ctx context.Context, u *store.User, app, trigger string) (
 			if fr.why != "" {
 				s.log.Info("feed: full listing", "user", u.ID, "app", app, "why", fr.why)
 			}
+		case a.records:
+			// never the export: an app read through the filtered route has no fallback
+			if rep := insp.Report(0, nil); rep.Verdict != "clean" {
+				_ = s.store.SaveInspection(ctx, u.ID, app, p.ID, rep.Verdict, rep)
+				s.notice(ctx, u.ID, app, "check", fmt.Sprintf("%s sent something that looks like file contents or a message body (%s). Insights stored none of it.", a.name, rep.Flags[0].Path))
+				return finish(store.StateMissing, "forbidden content crossed the link")
+			}
+			if fr.note == "no change feed" {
+				return finish(store.StateMissing, a.name+" has no route that filters at the source yet (pocket:records); update the app. Insights never reads its full export")
+			}
+			return finish(store.StateMissing, a.name+": "+fr.note)
 		default:
 			if fr.note != "no change feed" {
 				s.log.Warn("feed: reading the export instead", "user", u.ID, "app", app, "why", fr.note)

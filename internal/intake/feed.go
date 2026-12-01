@@ -88,15 +88,18 @@ func (m *Mirror) Clone() *Mirror {
 
 // FeedPage is one answer of the feed.
 type FeedPage struct {
-	Format  string
-	Since   string
-	Cursor  string
-	Reset   bool
-	Reason  string
-	Full    bool
-	More    bool
-	Meta    json.RawMessage
-	Changes []FeedChange
+	Format string
+	Since  string
+	Cursor string
+	Reset  bool
+	Reason string
+	Full   bool
+	More   bool
+	// Filtered: cut down at the source to the fields the app lists
+	// (pocket:records); never set by the change feed.
+	Filtered bool
+	Meta     json.RawMessage
+	Changes  []FeedChange
 }
 
 // FeedChange is one entry: an upsert with its record, or a deletion.
@@ -120,7 +123,8 @@ func (spec FeedSpec) ReadFeed(r io.Reader, max int64, insp *Inspector) (*FeedPag
 	}
 	w := &Walker{Handlers: map[string]Handler{
 		"format": str(&pg.Format), "since": str(&pg.Since), "cursor": str(&pg.Cursor), "reason": str(&pg.Reason),
-		"reset": boolean(&pg.Reset), "full": boolean(&pg.Full), "more": boolean(&pg.More),
+		"reset": boolean(&pg.Reset), "full": boolean(&pg.Full), "more": boolean(&pg.More), "filtered": boolean(&pg.Filtered),
+		"complete": func(json.RawMessage) error { return nil },
 		"meta": func(raw json.RawMessage) error {
 			pg.Meta = append(json.RawMessage(nil), raw...)
 			if spec.Filter != nil {
@@ -154,6 +158,13 @@ func (spec FeedSpec) ReadFeed(r io.Reader, max int64, insp *Inspector) (*FeedPag
 	}}
 	if err := w.Walk(r, max); err != nil {
 		return nil, w.Bytes, err
+	}
+	if pg.Format == RecordsFormat {
+		// the filtered route: always a full listing, no cursor
+		if !pg.Full || pg.More {
+			return nil, w.Bytes, errors.New("the records route gave no complete listing")
+		}
+		return pg, w.Bytes, nil
 	}
 	if pg.Format != FeedFormat {
 		return nil, w.Bytes, &SchemaError{fmt.Sprintf("not a Pocket change feed (format %q)", pg.Format)}

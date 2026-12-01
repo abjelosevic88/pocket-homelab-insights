@@ -392,7 +392,69 @@ var appSteps = []Step{
   CASE WHEN t_max IS NULL THEN 'no temperature' ELSE '' END AS left_out, t_max, precip FROM weather_days`},
 }
 
+// specSteps are the ready-made views of the apps read through
+// pocket:records, built from each spec's view declaration.
+func specSteps() []Step {
+	var out []Step
+	for _, slug := range intake.SpecApps() {
+		sp := intake.Specs[slug]
+		if sp.Tier != "" {
+			if _, ok := tier.Defaults[slug]; !ok {
+				tier.Defaults[slug] = sp.Tier
+			}
+		}
+		v := sp.View
+		if v.Table == "" {
+			continue
+		}
+		table := slug + "_" + v.Table
+		orEmpty := func(e string) string {
+			if e == "" {
+				return "''"
+			}
+			return "coalesce(CAST(" + e + " AS VARCHAR), '')"
+		}
+		value := "CAST(NULL AS BIGINT)"
+		if v.Value != "" {
+			value = "CAST(" + v.Value + " AS BIGINT)"
+		}
+		unit := firstNonEmpty(v.Unit, "count")
+		cur := "''"
+		if v.Currency != "" {
+			cur = "upper(coalesce(" + v.Currency + ", ''))"
+		}
+		left := "CASE WHEN coalesce(date, '') = '' THEN 'no date' ELSE '' END"
+		if v.LeftOut != "" {
+			left = "CASE WHEN coalesce(date, '') = '' THEN 'no date' WHEN " + v.LeftOut + " THEN " + lit(firstNonEmpty(v.LeftOutWhy, "left out")) + " ELSE '' END"
+		}
+		if unit == "money" {
+			left = "CASE WHEN coalesce(date, '') = '' THEN 'no date' WHEN " + value + " IS NULL THEN 'no amount'" +
+				func() string {
+					if v.LeftOut != "" {
+						return " WHEN " + v.LeftOut + " THEN " + lit(firstNonEmpty(v.LeftOutWhy, "left out"))
+					}
+					return ""
+				}() + " ELSE '' END"
+		}
+		sqlText := "SELECT " + lit(slug) + " AS app, record_id, date, coalesce(nullif(" + orEmpty(v.Title) + ", ''), " + lit(firstNonEmpty(v.Fallback, sp.Name)) + ") AS title, " +
+			"coalesce(nullif(" + orEmpty(v.Group) + ", ''), '—') AS grp, " + orEmpty(v.Group2) + " AS grp2, " + value + " AS value, " + lit(unit) + " AS unit, " + cur + " AS currency, path, " +
+			left + " AS left_out, CAST(NULL AS DOUBLE) AS t_max, CAST(NULL AS DOUBLE) AS precip FROM " + table
+		out = append(out, Step{Name: "app_" + slug, Layer: "output", Doc: sp.Name + ", for its ready-made view.", Reads: []string{table}, SQL: sqlText})
+	}
+	return out
+}
+
+func firstNonEmpty(v ...string) string {
+	for _, s := range v {
+		if s != "" {
+			return s
+		}
+	}
+	return ""
+}
+
 func init() {
+	appSteps = append(appSteps, specSteps()...)
 	for _, st := range appSteps {
 		st.Checks = append(st.Checks, Check{Kind: Unique, Col: "record_id", Doc: "each record once"}, Check{Kind: Dated, Col: "date", Where: "left_out = ''", Doc: "every counted record has a date"})
 		Steps = append(Steps, st)
