@@ -1,0 +1,101 @@
+package intake
+
+// Pocket Projects, read through pocket:records: the projects and issues of
+// the person's teams (names, status, dates, progress, blockers, counts and
+// the ids that link them) and the time the person logged on issues (with
+// the Pocket Time entry it came from). The app never sends descriptions,
+// project content or updates, comments, docs, notes, attachments, pull
+// requests, web links or its contacts' names and addresses.
+func init() {
+	Declare(&Spec{
+		App:    "projects",
+		Name:   "Pocket Projects",
+		AppID:  "pocket-projects",
+		Reason: "Read your projects' names, status, dates and progress, your teams' issues and the time you logged on them (never descriptions, comments, docs or attachments) each night, for project economics",
+		Icon:   "folder",
+		Area:   "project economics",
+		Tables: []TableSpec{
+			{
+				Kind: "project", Name: "projects", Path: "/project/{id}", Date: "created_at",
+				Doc: "The projects of your teams: name, status and health, priority, teams, start and target dates, progress, open issues blocked by another, time logged on its issues and the Pocket Contacts people on it (ids only).",
+				Cols: []Field{
+					{Col: "name", From: "name"},
+					{Col: "status", From: "status"},
+					{Col: "health", From: "health"},
+					{Col: "priority", From: "priority", Type: "BIGINT"},
+					{Col: "teams", From: "teams[]", Type: "LIST"},
+					{Col: "lead_is_me", From: "lead_is_me", Type: "BOOLEAN"},
+					{Col: "source_app", From: "source_app"},
+					{Col: "start_date", From: "start_date", Type: "DATE"},
+					{Col: "target_date", From: "target_date", Type: "DATE"},
+					{Col: "started", From: "started_at", Type: "DATE"},
+					{Col: "completed", From: "completed_at", Type: "DATE"},
+					{Col: "canceled", From: "canceled_at", Type: "DATE"},
+					{Col: "updated", From: "updated_at", Type: "DATE"},
+					{Col: "issues", From: "progress.total", Type: "BIGINT"},
+					{Col: "issues_started", From: "progress.started", Type: "BIGINT"},
+					{Col: "issues_completed", From: "progress.completed", Type: "BIGINT"},
+					{Col: "issues_canceled", From: "progress.canceled", Type: "BIGINT"},
+					{Col: "percent_done", From: "progress.percent", Type: "DOUBLE"},
+					{Col: "points", From: "progress.points", Type: "DOUBLE"},
+					{Col: "points_done", From: "progress.completed_points", Type: "DOUBLE"},
+					{Col: "issues_blocked", From: "issues_blocked", Type: "BIGINT"},
+					{Col: "minutes", From: "minutes", Type: "BIGINT"},
+					{Col: "contact_ids", From: "contacts[].contact_id", Type: "LIST"},
+				},
+			},
+			{
+				Kind: "issue", Name: "issues", Path: "/issue/{identifier}", Date: "created_at",
+				Doc: "The issues of your teams: identifier, title, team, project, status, priority, estimate, labels, whether it is yours, due and done dates, what blocks it and the time logged on it (never its description or comments).",
+				Cols: []Field{
+					{Col: "identifier", From: "identifier"},
+					{Col: "title", From: "title"},
+					{Col: "team", From: "team"},
+					{Col: "project_id", From: "project_id", Type: "BIGINT"},
+					{Col: "milestone_id", From: "milestone_id", Type: "BIGINT"},
+					{Col: "cycle_id", From: "cycle_id", Type: "BIGINT"},
+					{Col: "parent_id", From: "parent_id", Type: "BIGINT"},
+					{Col: "status", From: "status"},
+					{Col: "state_type", From: "state_type"},
+					{Col: "priority", From: "priority", Type: "BIGINT"},
+					{Col: "estimate", From: "estimate", Type: "DOUBLE"},
+					{Col: "labels", From: "labels[]", Type: "LIST"},
+					{Col: "assigned_to_me", From: "assigned_to_me", Type: "BOOLEAN"},
+					{Col: "created_by_me", From: "created_by_me", Type: "BOOLEAN"},
+					{Col: "source_app", From: "source_app"},
+					{Col: "due", From: "due_date", Type: "DATE"},
+					{Col: "started", From: "started_at", Type: "DATE"},
+					{Col: "completed", From: "completed_at", Type: "DATE"},
+					{Col: "canceled", From: "canceled_at", Type: "DATE"},
+					{Col: "archived", From: "archived_at", Type: "DATE"},
+					{Col: "updated", From: "updated_at", Type: "DATE"},
+					{Col: "blocked_by", From: "blocked_by", Type: "BIGINT"},
+					{Col: "blocking", From: "blocking", Type: "BIGINT"},
+					{Col: "sub_issues", From: "sub_total", Type: "BIGINT"},
+					{Col: "sub_issues_done", From: "sub_done", Type: "BIGINT"},
+					{Col: "comments", From: "comments", Type: "BIGINT"},
+					{Col: "attachments", From: "attachments", Type: "BIGINT"},
+					{Col: "minutes", From: "minutes", Type: "BIGINT"},
+				},
+			},
+			{
+				Kind: "time_entry", Name: "time_entries", Prefix: "time:", Path: "/issue/{issue}", Date: "spent_on",
+				Doc: "The time you logged on your teams' issues: the day, minutes, the issue and its project, and the Pocket Time entry it came from (source time, external_id) so it is not counted twice (never its note).",
+				Cols: []Field{
+					{Col: "issue_id", From: "issue_id", Type: "BIGINT"},
+					{Col: "issue", From: "issue"},
+					{Col: "project_id", From: "project_id", Type: "BIGINT"},
+					{Col: "minutes", From: "minutes", Type: "BIGINT"},
+					{Col: "began_at", From: "began_at"},
+					{Col: "source", From: "source"},
+					{Col: "external_id", From: "external_id"},
+				},
+			},
+		},
+		View: ViewSpec{
+			Table: "time_entries", Title: "issue", Fallback: "An issue",
+			Group: "issue", Group2: "coalesce(nullif(source, ''), 'projects')", Group2Name: "By the app that logged it",
+			Value: "minutes", Unit: "minutes", Measure: "Time logged on issues", GroupTitle: "By issue",
+		},
+	})
+}
