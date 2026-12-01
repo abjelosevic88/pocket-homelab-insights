@@ -1,0 +1,173 @@
+{
+ "format": "pocket-records/1",
+ "full": true,
+ "complete": true,
+ "cursor": "",
+ "reset": false,
+ "more": false,
+ "filtered": true,
+ "meta": {
+  "app": "pocket-clips",
+  "count": 6,
+  "cut": 0,
+  "fields": {
+   "clip": [
+    "id",
+    "kind",
+    "domain",
+    "source_app",
+    "bytes",
+    "chars",
+    "words",
+    "lines",
+    "pinned",
+    "copy_count",
+    "first_copied_at",
+    "last_copied_at"
+   ],
+   "quicklink": [
+    "id",
+    "name",
+    "keyword",
+    "domain",
+    "open_with",
+    "folder",
+    "shared",
+    "pinned",
+    "use_count",
+    "last_used_at",
+    "created_at",
+    "updated_at"
+   ],
+   "snippet": [
+    "id",
+    "name",
+    "keyword",
+    "folder",
+    "chars",
+    "shared",
+    "pinned",
+    "use_count",
+    "last_used_at",
+    "created_at",
+    "updated_at"
+   ]
+  },
+  "schema_version": "1",
+  "version": "dev"
+ },
+ "changes": [
+  {
+   "kind": "clip",
+   "id": "1",
+   "op": "upsert",
+   "record": {
+    "bytes": 22,
+    "chars": 22,
+    "copy_count": 3,
+    "domain": "",
+    "first_copied_at": "2026-11-28T09:15:00.000Z",
+    "id": 1,
+    "kind": "text",
+    "last_copied_at": "2026-11-30T17:40:00.000Z",
+    "lines": 1,
+    "pinned": true,
+    "source_app": "Firefox",
+    "words": 1
+   }
+  },
+  {
+   "kind": "clip",
+   "id": "2",
+   "op": "upsert",
+   "record": {
+    "bytes": 55,
+    "chars": 55,
+    "copy_count": 1,
+    "domain": "example.org",
+    "first_copied_at": "2026-11-29T12:00:00.000Z",
+    "id": 2,
+    "kind": "link",
+    "last_copied_at": "2026-11-29T12:00:00.000Z",
+    "lines": 1,
+    "pinned": false,
+    "source_app": "Safari",
+    "words": 1
+   }
+  },
+  {
+   "kind": "clip",
+   "id": "3",
+   "op": "upsert",
+   "record": {
+    "bytes": 44,
+    "chars": 44,
+    "copy_count": 1,
+    "domain": "",
+    "first_copied_at": "2026-12-01T08:05:00.000Z",
+    "id": 3,
+    "kind": "text",
+    "last_copied_at": "2026-12-01T08:05:00.000Z",
+    "lines": 2,
+    "pinned": false,
+    "source_app": "Mail",
+    "words": 8
+   }
+  },
+  {
+   "kind": "snippet",
+   "id": "1",
+   "op": "upsert",
+   "record": {
+    "chars": 29,
+    "created_at": "2026-10-02T10:00:00.000Z",
+    "folder": "Work",
+    "id": 1,
+    "keyword": "sig",
+    "last_used_at": "2026-11-30T16:00:00.000Z",
+    "name": "Email signature",
+    "pinned": true,
+    "shared": false,
+    "updated_at": "2026-11-20T10:00:00.000Z",
+    "use_count": 12
+   }
+  },
+  {
+   "kind": "snippet",
+   "id": "2",
+   "op": "upsert",
+   "record": {
+    "chars": 42,
+    "created_at": "2026-11-15T10:00:00.000Z",
+    "folder": "Personal",
+    "id": 2,
+    "keyword": "",
+    "last_used_at": null,
+    "name": "Thank you note",
+    "pinned": false,
+    "shared": false,
+    "updated_at": "2026-11-15T10:00:00.000Z",
+    "use_count": 0
+   }
+  },
+  {
+   "kind": "quicklink",
+   "id": "1",
+   "op": "upsert",
+   "record": {
+    "created_at": "2026-09-01T10:00:00.000Z",
+    "domain": "docs.example.com",
+    "folder": "Dev",
+    "id": 1,
+    "keyword": "d",
+    "last_used_at": "2026-11-29T11:00:00.000Z",
+    "name": "Search docs",
+    "open_with": "",
+    "pinned": false,
+    "shared": false,
+    "updated_at": "2026-09-01T10:00:00.000Z",
+    "use_count": 4
+   }
+  }
+ ]
+}

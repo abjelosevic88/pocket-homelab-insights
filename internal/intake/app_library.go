@@ -1,0 +1,70 @@
+package intake
+
+// Pocket Library: the person's books with where they stand in each, their
+// finished reads and their reading sessions, read through pocket:records.
+// The app never lists a book's files, its place on disk, its description,
+// highlights' text or notes (only how many highlights a book has).
+func init() {
+	Declare(&Spec{
+		App:    "library",
+		Name:   "Pocket Library",
+		AppID:  "pocket-library",
+		Reason: "Read your books' titles, authors, status, ratings and pages, your finished reads and your reading time (never the book files, highlights or notes) each night, for your reading",
+		Area:   "reading",
+		Icon:   "book",
+		Tables: []TableSpec{
+			{Kind: "book", Name: "books", Path: "/book/{id}", Doc: "The books the person has a state, a session or a highlight in, with where they stand (rating in half stars, 0-10; progress 0-1)",
+				Cols: []Field{
+					{Col: "title", From: "title"},
+					{Col: "authors", From: "authors[]", Type: "LIST"},
+					{Col: "series", From: "series"},
+					{Col: "series_index", From: "series_index", Type: "DOUBLE"},
+					{Col: "isbn", From: "isbn"},
+					{Col: "language", From: "language"},
+					{Col: "publisher", From: "publisher"},
+					{Col: "published", From: "published"},
+					{Col: "kind", From: "kind"},
+					{Col: "pages", From: "pages", Type: "BIGINT"},
+					{Col: "words", From: "words", Type: "BIGINT"},
+					{Col: "tags", From: "tags[]", Type: "LIST"},
+					{Col: "formats", From: "formats[]", Type: "LIST"},
+					{Col: "added", From: "added_at", Type: "DATE"},
+					{Col: "status", From: "status"},
+					{Col: "rating", From: "rating", Type: "BIGINT"},
+					{Col: "favorite", From: "favorite", Type: "BOOLEAN"},
+					{Col: "progress", From: "percentage", Type: "DOUBLE"},
+					{Col: "started", From: "started_at", Type: "DATE"},
+					{Col: "finished", From: "finished_at", Type: "DATE"},
+					{Col: "last_read", From: "last_read_at", Type: "DATE"},
+					{Col: "times_read", From: "times_read", Type: "BIGINT"},
+					{Col: "sessions", From: "sessions", Type: "BIGINT"},
+					{Col: "minutes", From: "minutes", Type: "BIGINT"},
+					{Col: "highlights", From: "highlights", Type: "BIGINT"},
+				}},
+			{Kind: "read", Name: "reads", Path: "/book/{book_id}", Date: "day", Doc: "Each finished (read) or abandoned (dnf) read of a book, on the day it ended",
+				Cols: []Field{
+					{Col: "book_id", From: "book_id", Type: "BIGINT"},
+					{Col: "title", From: "title"},
+					{Col: "author", From: "author"},
+					{Col: "status", From: "status"},
+					{Col: "started", From: "started_at", Type: "DATE"},
+					{Col: "finished", From: "finished_at", Type: "DATE"},
+				}},
+			{Kind: "session", Name: "sessions", Path: "/book/{book_id}", Date: "day", Doc: "Time spent reading a book, by day (in the browser or on an e-reader)",
+				Cols: []Field{
+					{Col: "book_id", From: "book_id", Type: "BIGINT"},
+					{Col: "title", From: "title"},
+					{Col: "author", From: "author"},
+					{Col: "minutes", From: "minutes", Type: "BIGINT"},
+					{Col: "seconds", From: "seconds", Type: "BIGINT"},
+					{Col: "pages", From: "pages", Type: "BIGINT"},
+					{Col: "start_pct", From: "start_pct", Type: "DOUBLE"},
+					{Col: "end_pct", From: "end_pct", Type: "DOUBLE"},
+					{Col: "source", From: "source"},
+					{Col: "estimated", From: "estimated", Type: "BOOLEAN"},
+				}},
+		},
+		View: ViewSpec{Table: "sessions", Title: "title", Fallback: "A book", Group: "title", Group2: "author", Group2Name: "By author",
+			Value: "minutes", Unit: "minutes", Measure: "Reading time", GroupTitle: "By book"},
+	})
+}
