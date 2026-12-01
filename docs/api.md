@@ -120,3 +120,13 @@ For the person (session or API token; an AI token is refused):
 - `GET /weekly/preview?end=YYYY-MM-DD`: the note as it would be written (`title`, `markdown`, `apps` it carries, `tier`, `scope`).
 - `POST /weekly/send`: write this week's now (`409` with why when it was skipped).
 - `GET /quality`: `cleanup` (up to ten items: `kind` car|money|work|project_client, `key`, amounts, links, what deciding does), `waiting`, `resolved` (last 7 days), `field` (one field worth logging) and `also`.
+
+## Places, people and things (fuzzy links)
+
+- `GET /matches?class=place|person|thing` (all three without `class`): per class `available` (or `why` not), `tier`, `mentions` (names found), `pending` (to confirm), `linked` (automatically or by the person), `rejected` (kept apart) and `entities` (groups linked across two apps or more). Each item: `pair`, `score`, `reason`, `sure`, `decision`, and both sides `a`, `b` (`app`, `name`, `records`, `first`, `last`, `city`, `country`, `url` that opens one record).
+- `PUT /matches {pair, outcome}`: `same`, `separate`, or `""` to undo. Only a pair the latest rebuild found (`404` otherwise). Kept in SQLite and applied again on every rebuild.
+- `GET /quality` lists pending matches too (`kind: match`).
+
+## Apps read through pocket:records
+
+Every app added in stage 7 is read only through `GET /api/v1/pocket/records` of that app (scope `pocket:records`, Pocket Core SDK `docs/records.md`), never through its export. A pull's `mode` is `records`. An answer must say `filtered: true`, list everything (`full`, not `more`) and carry a `schema_version` the app's spec reads; otherwise nothing is kept and the previous result stays. An app holding nothing whose link is off is not logged as a pull.
