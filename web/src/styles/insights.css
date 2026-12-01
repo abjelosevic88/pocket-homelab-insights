@@ -333,3 +333,15 @@ button.kpi:hover { border-color: var(--accent); }
 .cost-verdict.fine { color: var(--success); }
 .cost-verdict.watch { color: var(--warning); }
 .cost-verdict.needs_feed { color: var(--danger); }
+
+/* ---- Pocket AI ---- */
+.ai-row { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-top: 1px solid var(--border); }
+.ai-row:first-child { border-top: 0; padding-top: 0; }
+.ai-row .btn { flex: none; }
+.warn-text { color: var(--warning, #d97706); margin-top: 4px; }
+.nowrap { white-space: nowrap; }
+.pad { padding: 14px 18px; }
+.ai-parts { display: flex; flex-wrap: wrap; gap: 18px; }
+.ai-parts > div { min-width: 130px; }
+.ai-parts .big { font-size: 22px; font-weight: 600; }
+@media (max-width: 767px) { .ai-row { flex-wrap: wrap; } .ai-row .grow { flex-basis: 100%; } }

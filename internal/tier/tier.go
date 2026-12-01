@@ -3,7 +3,7 @@
 // tables it reads, along the model graph. No row-by-row tracking: a view
 // that touches one Tier C table is Tier C.
 //
-//	A  AI may see details (when AI is switched on, a later stage)
+//	A  AI may see details (when the person switches AI on and allows it)
 //	B  AI sees approved totals only, never single records
 //	C  stored and analysed here; never sent to any AI model or Tier A app
 //
@@ -37,7 +37,7 @@ var Never = []string{"vault", "wallet"}
 
 // Meaning explains a tier in one line.
 var Meaning = map[string]string{
-	A: "AI may see details (once you switch AI on)",
+	A: "AI may see details, with links to the records (once you switch AI on and allow it)",
 	B: "AI may see approved totals only, never single records",
 	C: "stays on this box; never sent to any AI model, Flows or a Tier A app",
 }

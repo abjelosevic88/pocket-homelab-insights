@@ -93,3 +93,16 @@ A backtest row is `{month, snapshot, snapshot_at, forecast, actual, last_month, 
     "months": [{ "month": "2026-11", "category": "Eating out", "total": 37551, "median": 12909, "window": […], "why": "…" }],
     "pending": [], "left_out": [], "context": { "calendar": true, "places": true, "weather": true, "travel": false } } }
 ```
+
+## Pocket AI
+
+AI connections call through Pocket Core only (`pocket_insights_status`, `pocket_insights_measure`), with Core's one-minute `pcu_mcp_` token; Insights answers only when the person switched AI on and allowed that connection (see [stage-4.md](stage-4.md)). Refusals are `409` with `error` saying why and where to change it.
+
+- `GET /ai/status` (AI token): AI on/off, this connection's consent, each measure with its mode (`details`, `totals`, `unavailable` + why), groups and filters, the months each allowed app covers.
+- `GET /ai/measure?measure=&from=&to=&group=&filter=&records=&limit=` (AI token): one measure. `from`/`to` are `YYYY-MM` or `YYYY-MM-DD` (`from` alone = since then; neither = the last 12 finished months). Answer: `mode`, `tier`, `currency`, `result` (`range`, `total` {confirmed, unresolved, left_out}, `groups`, `records` at Tier A, `suppressed` at Tier B), `view_url`, `sources`, `counting_rule`.
+
+For the person (session or API token; an AI token is refused):
+
+- `GET /ai`, `PUT /ai {enabled}`: the switch, consents (with `stale` apps whose tier loosened), waiting connections, measures, the log.
+- `POST /ai/consents {client_id, provider, location: outside|server, tiers: A|AB, apps: [...], min_group}`; `DELETE /ai/consents/{client}`; `DELETE /ai/pending/{client}`.
+- `GET /ai/view?measure&from&to&group&k`: the approved aggregate view a Tier B answer links to.

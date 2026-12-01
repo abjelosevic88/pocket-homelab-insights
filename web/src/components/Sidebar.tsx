@@ -20,6 +20,7 @@ export function Sidebar({ onNavigate, counts, onPull }: { onNavigate: () => void
     { to: '/review', label: 'Review', icon: 'review', count: counts?.pending ? String(counts.pending) : undefined },
     { to: '/coverage', label: 'Coverage', icon: 'calendar' },
     { to: '/sources', label: 'Linked apps', icon: 'layers' },
+    { to: '/ai', label: 'Pocket AI', icon: 'sparkles' },
   ]
   const demo = !!counts?.sources.length && counts.sources.every(s => s.demo)
   return (

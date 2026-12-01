@@ -70,6 +70,13 @@ type Server struct {
 	epoch   map[string]int64
 	// httpc fetches the exports.
 	httpc *httpDoer
+	// introspect asks Core about a token, aiIdentity maps it to the local
+	// account (the AI tools; fakes in tests).
+	introspect func(ctx context.Context, tok string) (*core.Introspection, error)
+	aiIdentity func(ctx context.Context, in *core.Introspection) (*store.User, error)
+	// now is the clock of the demo and the AI answers (pinned in tests, so
+	// the demo's answers are fixed).
+	now func() time.Time
 }
 
 // New creates a server.
@@ -82,6 +89,7 @@ func New(cfg *config.Config, st *store.Store, log *slog.Logger, webFS fs.FS) *Se
 		epoch:   map[string]int64{},
 		httpc:   newHTTPDoer(cfg.UserAgent)}
 	s.links = s.core
+	s.introspect, s.aiIdentity, s.now = s.core.Introspect, s.aiIdentityDefault, time.Now
 	s.lake, s.lakeErr = lake.Open(cfg.LakeDir)
 	if s.lakeErr != nil {
 		log.Error("lake", "err", s.lakeErr)
@@ -200,6 +208,11 @@ func (s *Server) restoreCheck(ctx context.Context) bool {
 	n, err := s.store.HideAll(ctx, "Checking with Pocket Core and pulling again after a restore")
 	if err != nil {
 		s.log.Error("restore gate", "err", err)
+	}
+	// AI consents come back from the backup as old as it is: one withdrawn
+	// since would be back. AI stays off until each person switches it on again.
+	if _, err := s.store.DB.ExecContext(ctx, `UPDATE ai_settings SET enabled = 0, updated_at = ?`, store.Now()); err != nil {
+		s.log.Error("restore gate: ai off", "err", err)
 	}
 	s.log.Warn("restore gate: data hidden until Pocket Core and a fresh pull confirm it", "why", why, "sources", n)
 	_ = os.Remove(marker)

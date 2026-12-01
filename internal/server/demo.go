@@ -70,7 +70,7 @@ func (s *Server) seedDemo(ctx context.Context, uid int64) error {
 	if err != nil {
 		return err
 	}
-	now := time.Now()
+	now := s.now()
 	life := demoLife(now)
 	t, i, err := demoWorkBatches(now)
 	if err != nil {

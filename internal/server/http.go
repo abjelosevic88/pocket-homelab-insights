@@ -29,8 +29,8 @@ func (s *Server) Router() http.Handler {
 	r.Use(middleware.Recoverer)
 	r.Use(middleware.Compress(5))
 
-	// No /pocket-ask.js: the Ask widget would hand page contents to Pocket
-	// AI, and AI stays off in Insights until the person turns it on.
+	// No /pocket-ask.js: the Ask widget would hand whole page contents to
+	// Pocket AI. AI reaches Insights only through its fixed measures (ai.go).
 	r.Get("/healthz", s.handleHealth)
 	r.Get("/readyz", s.handleReady)
 	r.Get("/api/health", s.handleHealth)
@@ -47,7 +47,15 @@ func (s *Server) Router() http.Handler {
 		r.Get("/auth/oidc/callback", s.rp.Callback)
 		r.Post("/client-error", appkit.ClientErrors(s.log, s.whoFor))
 
+		// Pocket AI, through Pocket Core's AI tools only (see ai.go)
 		r.Group(func(r chi.Router) {
+			r.Use(s.requireAI)
+			r.Get("/ai/status", s.handleAIStatus)
+			r.Get("/ai/measure", s.handleAIMeasure)
+		})
+
+		r.Group(func(r chi.Router) {
+			r.Use(noAITokens)
 			r.Use(s.requireAuth)
 			r.Post("/auth/logout", s.handleLogout)
 			r.Get("/auth/me", s.handleMe)
@@ -83,6 +91,12 @@ func (s *Server) Router() http.Handler {
 			r.Get("/readiness", s.handleReadiness)
 			r.Get("/measures", s.handleMeasures)
 			r.Get("/models", s.handleModels)
+			r.Get("/ai", s.handleAISettings)
+			r.Put("/ai", s.handleAISettings)
+			r.Post("/ai/consents", s.handleAIConsent)
+			r.Delete("/ai/consents/{client}", s.handleAIConsentDelete)
+			r.Delete("/ai/pending/{client}", s.handleAIPendingDelete)
+			r.Get("/ai/view", s.handleAIView)
 			r.Get("/privacy", s.handlePrivacy)
 			r.Put("/privacy", s.handlePrivacy)
 			r.Get("/storage", s.handleStorage)

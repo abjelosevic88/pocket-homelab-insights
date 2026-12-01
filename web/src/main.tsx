@@ -22,6 +22,8 @@ import Review from './pages/Review'
 import Coverage from './pages/Coverage'
 import Sources from './pages/Sources'
 import Settings from './pages/Settings'
+import AI from './pages/AI'
+import AIView from './pages/AIView'
 
 function Gate({ children }: { children: React.ReactNode }) {
   const { status, user } = useApp()
@@ -50,6 +52,8 @@ function App() {
         <Route path="/review" element={<Review />} />
         <Route path="/coverage" element={<Coverage />} />
         <Route path="/sources" element={<Sources />} />
+        <Route path="/ai" element={<AI />} />
+        <Route path="/ai/view" element={<AIView />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

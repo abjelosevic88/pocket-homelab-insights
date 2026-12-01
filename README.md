@@ -55,6 +55,7 @@
 - **Ready-made views.** One for every linked app (Garage, Money, Time, Invoicing, Calendar, Places, Weather) and the views across apps, each split into counted, to review and left out.
 - **Demo mode.** An invented person over two years, so anyone can try every view before linking real apps; it never mixes with real data.
 - **Export cost.** Every pull records how big each app's export is, how long the app takes to build it and Insights to read it, and says when an app should move to sending only what changed.
+- **Pocket AI, opt-in.** Off until you switch it on. Then an assistant connected to Pocket Core can ask fixed measures (spending, income, car costs, hours, invoices, events, visits, the forecast, unusual spending), never its own queries, and only if you allowed that connection, naming the provider and what it may see. Tier A apps: details with links to the records. Tier B: totals of whole finished months, small groups left out, linked to the same totals in Insights. Tier C: never. Every question is logged.
 - **History within limits.** Daily snapshots for 30 days, monthly for 24 months, compact change lists, and a per-person disk cap.
 
 Storage: SQLite for durable state (sources, pulls, tombstones, your reviews); Parquet snapshots read through an embedded DuckDB engine for the records. DuckDB is locked to the lake folder, with no extensions and a locked configuration. **This is the one Pocket app built with cgo, so it ships for amd64 only.**
@@ -73,6 +74,6 @@ Development: `make run` (demo data, no login), `make test` (Go with cgo, plus th
 
 ## Status
 
-Stages 0 to 3 of the plan: the setup (cgo amd64 image with DuckDB, Core link, streaming intake, the export check), the first proof (Garage + Money car costs, sync states, coverage calendar, revocation and deletion clean-up, restore gate, confirm queue), models + project economics (built-in models and checks, counting rules, tiers, retention and disk cap, Time + Invoicing, shared-id links, the timeline, readiness) and the first analyses (Calendar, Places and Weather; cash-flow forecast with baselines and backtests; unusual spending; ready-made views; demo mode; export cost). See [docs/stage-2.md](docs/stage-2.md) and [docs/stage-3.md](docs/stage-3.md). AI and notebooks come only after the first analyses have been checked by hand.
+Stages 0 to 4 of the plan: the setup (cgo amd64 image with DuckDB, Core link, streaming intake, the export check), the first proof (Garage + Money car costs, sync states, coverage calendar, revocation and deletion clean-up, restore gate, confirm queue), models + project economics (built-in models and checks, counting rules, tiers, retention and disk cap, Time + Invoicing, shared-id links, the timeline, readiness) and the first analyses (Calendar, Places and Weather; cash-flow forecast with baselines and backtests; unusual spending; ready-made views; demo mode; export cost). Stage 4 adds the Pocket AI tools (opt-in, consent per connection, Tier B approved totals, a 50-question test set): see [docs/stage-2.md](docs/stage-2.md), [docs/stage-3.md](docs/stage-3.md) and [docs/stage-4.md](docs/stage-4.md). Notebooks come next.
 
 MIT licensed.

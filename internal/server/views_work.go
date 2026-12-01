@@ -454,7 +454,7 @@ func (s *Server) handlePrivacy(w http.ResponseWriter, r *http.Request) {
 		{"name": "Coverage calendar", "tier": tierOf(chosen, "days")},
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"apps": apps, "views": views, "never": tier.Never, "meaning": tier.Meaning,
-		"note": "AI is off: nothing leaves this box. The tiers decide what an AI model may see once AI is switched on (a later stage), and what may be sent to other apps."})
+		"note": "The tiers decide what an AI connection you allow in Insights → AI may see (Tier A: details; Tier B: approved totals only; Tier C: nothing), and what may be sent to other apps. With AI off, nothing leaves this box."})
 }
 
 // workAdvice are the notes project economics adds to its readiness: hours

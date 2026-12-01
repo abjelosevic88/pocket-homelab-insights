@@ -518,3 +518,6 @@ func firstNonEmpty(v ...string) string {
 	}
 	return ""
 }
+
+// KindName is the name a kind of cost is shown under.
+func KindName(k string) string { return kindName(k) }
