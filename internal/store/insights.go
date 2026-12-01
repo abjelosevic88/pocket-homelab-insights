@@ -56,6 +56,9 @@ type Pull struct {
 	ReadMs      int64 `json:"read_ms"`      // streaming it through intake
 	StoredBytes int64 `json:"stored_bytes"` // the snapshot on disk
 	HeapBytes   int64 `json:"heap_bytes"`   // memory Insights held after reading it (rows kept)
+	// Mode: how the app was read: export | full (the change feed's full
+	// listing) | changes (only what changed since the last pull).
+	Mode string `json:"mode"`
 }
 
 // Snapshot is one published folder of Parquet files.
@@ -235,9 +238,9 @@ func (s *Store) StartPull(ctx context.Context, uid int64, app, trigger string) (
 // FinishPull stores how a pull ended (not its publish; see Publish).
 func (s *Store) FinishPull(ctx context.Context, p *Pull) error {
 	_, err := s.DB.ExecContext(ctx, `UPDATE pulls SET finished_at = ?, state = ?, reason = ?, bytes = ?, records = ?, dropped = ?, truncated = ?, date_min = ?, date_max = ?, schema = ?, snapshot_id = ?,
-		wait_ms = ?, read_ms = ?, stored_bytes = ?, heap_bytes = ? WHERE id = ? AND user_id = ?`,
+		wait_ms = ?, read_ms = ?, stored_bytes = ?, heap_bytes = ?, mode = ? WHERE id = ? AND user_id = ?`,
 		Now(), p.State, p.Reason, p.Bytes, p.Records, p.Dropped, boolInt(p.Truncated), p.DateMin, p.DateMax, p.Schema, nullI(p.SnapshotID),
-		p.WaitMs, p.ReadMs, p.StoredBytes, p.HeapBytes, p.ID, p.UserID)
+		p.WaitMs, p.ReadMs, p.StoredBytes, p.HeapBytes, modeOr(p.Mode), p.ID, p.UserID)
 	return err
 }
 
@@ -247,7 +250,7 @@ func (s *Store) ListPulls(ctx context.Context, uid int64, app string, limit int)
 		limit = 50
 	}
 	q := `SELECT id, user_id, app, trigger, started_at, finished_at, state, reason, bytes, records, dropped, truncated, date_min, date_max, schema, snapshot_id,
-		wait_ms, read_ms, stored_bytes, heap_bytes FROM pulls WHERE user_id = ?`
+		wait_ms, read_ms, stored_bytes, heap_bytes, mode FROM pulls WHERE user_id = ?`
 	args := []any{uid}
 	if app != "" {
 		q += ` AND app = ?`
@@ -266,7 +269,7 @@ func (s *Store) ListPulls(ctx context.Context, uid int64, app string, limit int)
 		var tr int
 		var snap sql.NullInt64
 		if err := rows.Scan(&p.ID, &p.UserID, &p.App, &p.Trigger, &p.StartedAt, &p.FinishedAt, &p.State, &p.Reason, &p.Bytes, &p.Records, &p.Dropped, &tr, &p.DateMin, &p.DateMax, &p.Schema, &snap,
-			&p.WaitMs, &p.ReadMs, &p.StoredBytes, &p.HeapBytes); err != nil {
+			&p.WaitMs, &p.ReadMs, &p.StoredBytes, &p.HeapBytes, &p.Mode); err != nil {
 			return nil, err
 		}
 		p.Truncated = tr == 1
@@ -283,7 +286,7 @@ func (s *Store) ListPulls(ctx context.Context, uid int64, app string, limit int)
 // cost: sizes and times only).
 func (s *Store) AllPulls(ctx context.Context, limit int) ([]Pull, error) {
 	rows, err := s.DB.QueryContext(ctx, `SELECT id, user_id, app, trigger, started_at, finished_at, state, reason, bytes, records, dropped, truncated, date_min, date_max, schema, snapshot_id,
-		wait_ms, read_ms, stored_bytes, heap_bytes FROM pulls ORDER BY id DESC LIMIT ?`, limit)
+		wait_ms, read_ms, stored_bytes, heap_bytes, mode FROM pulls ORDER BY id DESC LIMIT ?`, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -294,7 +297,7 @@ func (s *Store) AllPulls(ctx context.Context, limit int) ([]Pull, error) {
 		var tr int
 		var snap sql.NullInt64
 		if err := rows.Scan(&p.ID, &p.UserID, &p.App, &p.Trigger, &p.StartedAt, &p.FinishedAt, &p.State, &p.Reason, &p.Bytes, &p.Records, &p.Dropped, &tr, &p.DateMin, &p.DateMax, &p.Schema, &snap,
-			&p.WaitMs, &p.ReadMs, &p.StoredBytes, &p.HeapBytes); err != nil {
+			&p.WaitMs, &p.ReadMs, &p.StoredBytes, &p.HeapBytes, &p.Mode); err != nil {
 			return nil, err
 		}
 		p.Truncated = tr == 1
@@ -430,9 +433,9 @@ func (s *Store) PublishSnapshot(ctx context.Context, p Publish, still func() boo
 	}
 	p.Pull.State, p.Pull.SnapshotID = StateComplete, &sid
 	if _, err := tx.ExecContext(ctx, `UPDATE pulls SET finished_at = ?, state = ?, reason = ?, bytes = ?, records = ?, dropped = ?, truncated = 0, date_min = ?, date_max = ?, schema = ?, snapshot_id = ?,
-		wait_ms = ?, read_ms = ?, stored_bytes = ?, heap_bytes = ? WHERE id = ? AND user_id = ?`,
+		wait_ms = ?, read_ms = ?, stored_bytes = ?, heap_bytes = ?, mode = ? WHERE id = ? AND user_id = ?`,
 		now, p.Pull.State, p.Pull.Reason, p.Pull.Bytes, p.Pull.Records, p.Pull.Dropped, p.Pull.DateMin, p.Pull.DateMax, p.Pull.Schema, sid,
-		p.Pull.WaitMs, p.Pull.ReadMs, p.Pull.StoredBytes, p.Pull.HeapBytes, p.Pull.ID, uid); err != nil {
+		p.Pull.WaitMs, p.Pull.ReadMs, p.Pull.StoredBytes, p.Pull.HeapBytes, modeOr(p.Pull.Mode), p.Pull.ID, uid); err != nil {
 		return nil, err
 	}
 	if still != nil && !still() {
@@ -708,3 +711,10 @@ func (s *Store) Heartbeat(ctx context.Context) string {
 
 // Beat writes the heartbeat.
 func (s *Store) Beat(ctx context.Context) error { return s.CachePut(ctx, "heartbeat", Now()) }
+
+func modeOr(m string) string {
+	if m == "" {
+		return "export"
+	}
+	return m
+}

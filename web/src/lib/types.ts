@@ -25,6 +25,7 @@ export type SourceState = 'never' | 'complete' | 'missing' | 'revoked' | 'runnin
 export interface Pull {
   id: number; app: string; trigger: string; started_at: string; finished_at: string; state: SourceState | 'running'; reason: string
   bytes: number; records: number; dropped: number; truncated: boolean; date_min: string; date_max: string; schema: string; snapshot_id: number | null
+  mode?: 'export' | 'full' | 'changes'
 }
 
 export interface Snapshot { id: number; app: string; pull_id: number; day: string; records: number; date_min: string; date_max: string; schema: string; published_at: string; compacted_at: string }
@@ -137,6 +138,7 @@ export interface ExportCost {
   app: string; name: string; pulls: number; records: number; bytes: number; bytes_max: number; bytes_per_record: number
   wait_ms: number; wait_ms_max: number; read_ms: number; read_ms_max: number; heap_bytes: number; stored_bytes: number; ratio: number; share_of_cap: number
   last: string; verdict: 'fine' | 'watch' | 'needs_feed' | 'unmeasured'; why: string
+  mode: '' | 'export' | 'full' | 'changes'; change_pulls: number; change_bytes: number; change_wait_ms: number
 }
 export interface ExportCostResponse { apps: ExportCost[]; cap: number; all: boolean }
 export interface DemoState { on: boolean; can: boolean; version: string }

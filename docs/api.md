@@ -8,7 +8,7 @@ Everything is under `/api/v1`, per person: send a session cookie or `Authorizati
 | GET | `/sources` | Each linked app: Core link state (asked now), shown snapshot, last pull, inspection verdict |
 | POST | `/sources/{app}/pull` | Pull one app now (background; 409 when the link is off) |
 | GET | `/sources/{app}/inspection` | What crossed the link on the last pull: every field path, kept or dropped, and flags |
-| GET | `/pulls?app=&limit=` | Pull history |
+| GET | `/pulls?app=&limit=` | Pull history; `mode` says how each pull read the app: `export`, `full` (the change feed listing everything) or `changes` (only what changed) |
 | GET | `/coverage?days=91&to=` | Records per app per day; each day `records`, `zero` (complete, nothing), `stale` (after the last complete pull) or `hidden` |
 | GET | `/views/car-costs?from=&to=` | The car-cost view (below) |
 | PUT | `/views/car-costs/review` | `{"pair":"garage:record:12|money:tx:346","outcome":"same"|"separate"|""}` |
@@ -21,7 +21,7 @@ Everything is under `/api/v1`, per person: send a session cookie or `Authorizati
 | PUT | `/views/spending/review` | `{"pair":"money:tx:12|money:tx:13","outcome":"same"|"separate"|""}`: a Money transaction typed twice (also settles the car-cost review when the first was booked by Garage) |
 | GET | `/views` | Every ready-made view: one per app (`apps`) and the ones across apps (`combined`, with readiness) |
 | GET | `/views/app/{app}?from=&to=` | One app's view: `parts` (confirmed, unresolved, left out), `months`, `groups`, `stats`, `records`, `unresolved`, `left_out` |
-| GET | `/export-cost` | Each linked app's export cost from its pulls (bytes, records, `wait_ms` until the app answers, `read_ms`, `heap_bytes`, `stored_bytes`, a `verdict`); admins add `?all=1` for every person |
+| GET | `/export-cost` | Each linked app's export cost from its pulls (bytes, records, `wait_ms` until the app answers, `read_ms`, `heap_bytes`, `stored_bytes`, a `verdict`), measured on the reads of everything; `mode` of the latest pull and the nightly `change_bytes` for apps with the change feed; admins add `?all=1` for every person |
 | GET/POST | `/demo` | `{"on":true}` gives you the invented demo person (only with no real data); `{"on":false}` deletes it |
 | GET | `/timeline?from=&to=&app=&q=` | Every linked app's records in time order, grouped by day; records that share an id are one item with `with` |
 | GET | `/readiness` | Each analysis: `ready`, `thin` (shown, with notes) or `not_ready` (not shown; `missing` says why), and every need it checked |

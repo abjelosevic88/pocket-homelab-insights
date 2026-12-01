@@ -138,6 +138,8 @@ type fakeApps struct {
 	// Calendar, Places and Weather (and Money, when raw["money"] has a
 	// document for the person) serve a whole export per person too
 	xServer map[string]*httptest.Server
+	// the change feed (feed_test.go): apps that have one, and its state
+	feeds map[string]*fakeFeed
 }
 
 func newFakeApps(t *testing.T) *fakeApps {
@@ -175,6 +177,10 @@ func (f *fakeApps) serve(w http.ResponseWriter, r *http.Request, app string) {
 	}
 	if code := f.fail[app]; code != 0 {
 		http.Error(w, "boom", code)
+		return
+	}
+	if r.URL.Path == changesPath {
+		f.serveFeed(w, r, app)
 		return
 	}
 	var body string

@@ -16,7 +16,9 @@ import (
 // took to start answering (it builds the whole export first), how long
 // intake took, what Insights allocated while reading, and the snapshot on
 // disk. The verdict says whether the app needs the "only what changed" feed
-// (stage 6) before it grows further.
+// (stage 6) before it grows further. The cost is measured on the reads of
+// everything (the export, or the feed's weekly full listing); the nightly
+// "only what changed" reads are shown beside it.
 
 // Thresholds of the verdict.
 const (
@@ -45,13 +47,28 @@ type appCost struct {
 	Last        string  `json:"last"`
 	Verdict     string  `json:"verdict"` // fine | watch | needs_feed | unmeasured
 	Why         string  `json:"why"`
+	// The change feed: the mode of the latest pull (export | full |
+	// changes), and the nightly reads of only what changed.
+	Mode         string `json:"mode"`
+	ChangePulls  int    `json:"change_pulls"`
+	ChangeBytes  int64  `json:"change_bytes"` // median
+	ChangeWaitMs int64  `json:"change_wait_ms"`
 }
 
 func (s *Server) exportCost(ctx context.Context, pulls []store.Pull, app, name string) appCost {
 	c := appCost{App: app, Name: name, Verdict: "unmeasured", Why: "No complete pull of real data yet."}
-	var bytes, wait, read, heap, stored []int64
+	var bytes, wait, read, heap, stored, cbytes, cwait []int64
+	lastAny := ""
 	for _, p := range pulls {
 		if p.App != app || p.Trigger == "demo" || p.State != store.StateComplete || p.Bytes == 0 {
+			continue
+		}
+		if p.FinishedAt > lastAny {
+			lastAny, c.Mode = p.FinishedAt, modeOf(p)
+		}
+		if modeOf(p) == "changes" {
+			c.ChangePulls++
+			cbytes, cwait = append(cbytes, p.Bytes), append(cwait, p.WaitMs)
 			continue
 		}
 		c.Pulls++
@@ -69,6 +86,7 @@ func (s *Server) exportCost(ctx context.Context, pulls []store.Pull, app, name s
 			stored = append(stored, p.StoredBytes)
 		}
 	}
+	c.ChangeBytes, c.ChangeWaitMs = med(cbytes), med(cwait)
 	if c.Pulls == 0 {
 		return c
 	}
@@ -95,7 +113,17 @@ func (s *Server) exportCost(ctx context.Context, pulls []store.Pull, app, name s
 	default:
 		c.Verdict, c.Why = "fine", fmt.Sprintf("Up to %s and %.1f s a night: a full export is cheap.", human(c.BytesMax), secs)
 	}
+	if c.ChangePulls > 0 {
+		c.Why += fmt.Sprintf(" It sends only what changed: %s a night (median of %d), and everything once a week.", human(c.ChangeBytes), c.ChangePulls)
+	}
 	return c
+}
+
+func modeOf(p store.Pull) string {
+	if p.Mode == "" {
+		return "export"
+	}
+	return p.Mode
 }
 
 // GET /export-cost: each connected app's export cost for this person; an

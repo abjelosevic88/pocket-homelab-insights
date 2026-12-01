@@ -68,7 +68,7 @@ function SourceCard({ s, onInspect }: { s: Source; onInspect: () => void }) {
       <div className={`conn-status ${s.readable && s.state === 'complete' ? 'ok' : 'bad'}`}><span className="dot" /><span><b>{status}</b>{s.why ? ` · ${s.why}` : ''}{!s.readable || s.state === 'complete' ? '' : ` · ${s.detail}`}</span></div>
       <dl className="set-dl">
         {s.snapshot && <div><dt>Shown now</dt><dd>{s.snapshot.records.toLocaleString()} records{s.snapshot.date_min ? `, ${fmtDate(s.snapshot.date_min)} – ${fmtDate(s.snapshot.date_max)}` : ''} · pulled {asOf(s.snapshot.published_at)} · contract <code>{s.snapshot.schema}</code></dd></div>}
-        {s.last_pull && <div><dt>Last pull</dt><dd>{fmtDateTime(s.last_pull.started_at)} · {s.last_pull.state}{s.last_pull.reason ? ` · ${s.last_pull.reason}` : ''}</dd></div>}
+        {s.last_pull && <div><dt>Last pull</dt><dd>{fmtDateTime(s.last_pull.started_at)} · {s.last_pull.state}{s.last_pull.mode === 'changes' ? ' · only what changed' : s.last_pull.mode === 'full' ? ' · everything (change feed)' : ''}{s.last_pull.reason ? ` · ${s.last_pull.reason}` : ''}</dd></div>}
         {!s.demo && s.next_pull_at && <div><dt>Next pull</dt><dd>{fmtDateTime(s.next_pull_at)}</dd></div>}
         {s.inspection && <div><dt>What crossed</dt><dd><span className={s.inspection.verdict === 'clean' ? 'ok' : 'bad'}>{s.inspection.verdict === 'clean' ? 'No file contents or message bodies' : 'Something that looks like file contents'}</span> · <button type="button" className="linkish" onClick={onInspect}>see every field</button></dd></div>}
       </dl>
@@ -108,9 +108,9 @@ function ExportCost() {
   return (
     <section>
       <h3 className="group-h">What each export costs</h3>
-      <p className="muted small">Each night every linked app sends its whole export. Measured on every pull of real data: the size over the link, how long the app took to start answering (it builds the export first), how long Insights took to read it, and the snapshot it keeps. An app that grows past {fmtBytes(10 << 20)} or 5 seconds is worth watching; past {fmtBytes(50 << 20)} or 30 seconds it should send only what changed.</p>
+      <p className="muted small">An app with the change feed sends only what changed each night, deletions included, and everything once a week; any other app sends its whole export. The cost of everything is measured on every such pull of real data: the size over the link, how long the app took to start answering (it builds it first), how long Insights took to read it, and the snapshot it keeps. An app that grows past {fmtBytes(10 << 20)} or 5 seconds is worth watching; past {fmtBytes(50 << 20)} or 30 seconds it should send only what changed.</p>
       <div className="scroll-x"><table className="table compact">
-        <thead><tr><th>App</th><th className="right">Pulls</th><th className="right">Records</th><th className="right">Over the link</th><th className="right">App answers in</th><th className="right">Read in</th><th className="right">Kept</th><th>Verdict</th></tr></thead>
+        <thead><tr><th>App</th><th className="right">Pulls</th><th className="right">Records</th><th className="right">Over the link</th><th className="right">App answers in</th><th className="right">Read in</th><th className="right">Kept</th><th>Nightly</th><th>Verdict</th></tr></thead>
         <tbody>{data.apps.map(c => (
           <tr key={c.app} className={c.pulls ? '' : 'muted'}>
             <td>{c.name.replace('Pocket ', '')}</td>
@@ -120,6 +120,7 @@ function ExportCost() {
             <td className="right tnum">{c.wait_ms_max ? ms(c.wait_ms) : ''}</td>
             <td className="right tnum">{c.read_ms_max ? ms(c.read_ms) : ''}</td>
             <td className="right tnum">{c.stored_bytes ? fmtBytes(c.stored_bytes) : ''}</td>
+            <td className="small">{c.change_pulls ? <>only what changed<div className="muted">{fmtBytes(c.change_bytes)}</div></> : c.pulls ? 'everything' : ''}</td>
             <td title={c.why}><span className={`cost-verdict ${c.verdict}`}>{VERDICT[c.verdict]}</span></td>
           </tr>
         ))}</tbody>

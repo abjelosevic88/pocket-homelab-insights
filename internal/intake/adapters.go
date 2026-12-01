@@ -369,6 +369,7 @@ func (Money) Read(r io.Reader, max int64, insp *Inspector) (*Batch, int64, error
 	}
 	b.Schema = "money/" + schema
 	b.HomeCurrency = strings.ToUpper(b.HomeCurrency)
+	sort.Slice(b.Categories, func(i, j int) bool { return b.Categories[i].ID < b.Categories[j].ID })
 	names := map[int64]Category{}
 	for _, c := range b.Categories {
 		names[c.ID] = c

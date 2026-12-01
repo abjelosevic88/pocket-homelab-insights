@@ -10,6 +10,8 @@ Environment variables; every one has a default. Personal settings (nightly pulls
 | `DB_PATH` | `$DATA_DIR/pocket-insights.db` | SQLite file (durable state) |
 | `LAKE_DIR` | `$DATA_DIR/lake` | Parquet snapshots per person and app (derived; the next pull makes them again) |
 | `PULL_MAX_BYTES` | `268435456` | Largest export of one app in one pull (256 MB). Bigger is cut short and not kept |
+| `CHANGE_FEED` | `true` | Read an app's "only what changed" feed when it has one (Pocket SDK change feed, same `move:export` link). Off: always the full export |
+| `FEED_FULL_DAYS` | `7` | Through the feed, list everything (a complete inventory) at least this often (1-90 days) |
 | `PULL_WINDOW_START`, `PULL_WINDOW_HOURS` | `1`, `4` | The nightly pulls are spread over this window (local time) |
 | `RESTORE_GAP` | `15m` | A start this long after the last heartbeat is treated as a restore: data stays hidden until Pocket Core and a fresh pull confirm it. A `RESTORED` file in `DATA_DIR` does the same |
 | `RETAIN_DAILY_DAYS`, `RETAIN_MONTHS` | `30`, `24` | History: the last snapshot of each day for this many days, then the last of each month for this many months (`0` = every month). The current snapshot always stays |

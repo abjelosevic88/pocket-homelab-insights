@@ -54,6 +54,10 @@ type Config struct {
 	// Intake: how big one app's export may be (bytes, compressed or not)
 	// before the pull is stopped and marked "cut short".
 	PullMaxBytes int64
+	// ChangeFeed: read an app's "only what changed" feed when it has one
+	// (Pocket SDK change feed); a full listing at least every FeedFullDays.
+	ChangeFeed   bool
+	FeedFullDays int
 
 	// Notebooks: each cell's time limit, memory limit and the rows sent back.
 	NotebookTimeout time.Duration
@@ -170,6 +174,8 @@ func Load() (*Config, error) {
 		NotifyFormat: strings.ToLower(env("NOTIFY_FORMAT", "")),
 
 		PullMaxBytes:    envInt64("PULL_MAX_BYTES", 256<<20),
+		ChangeFeed:      envBool("CHANGE_FEED", true),
+		FeedFullDays:    envInt("FEED_FULL_DAYS", 7),
 		PullWindowStart: envInt("PULL_WINDOW_START", 1),
 		PullWindowHours: envInt("PULL_WINDOW_HOURS", 4),
 		RestoreGap:      envDuration("RESTORE_GAP", 15*time.Minute),
@@ -209,6 +215,9 @@ func Load() (*Config, error) {
 	}
 	if c.NotebookTimeout < time.Second || c.NotebookTimeout > 10*time.Minute || c.NotebookRows < 10 || c.NotebookRows > 100000 || !notebookMem.MatchString(c.NotebookMemory) {
 		return nil, fmt.Errorf("NOTEBOOK_TIMEOUT must be 1s-10m, NOTEBOOK_MAX_ROWS 10-100000 and NOTEBOOK_MEMORY like 256MB")
+	}
+	if c.FeedFullDays < 1 || c.FeedFullDays > 90 {
+		return nil, fmt.Errorf("FEED_FULL_DAYS must be 1-90")
 	}
 	if c.PullMaxBytes < 1<<20 {
 		return nil, fmt.Errorf("PULL_MAX_BYTES must be at least 1 MiB")

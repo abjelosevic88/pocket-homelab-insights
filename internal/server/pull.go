@@ -75,40 +75,78 @@ func (s *Server) pull(ctx context.Context, u *store.User, app, trigger string) (
 		return finish(store.StateMissing, "Pocket Core gave no address or token")
 	}
 
-	// 2. stream the export through the adapter
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimRight(tok.URL, "/")+a.path, nil)
-	if err != nil {
-		return finish(store.StateMissing, err.Error())
-	}
-	req.Header.Set("Authorization", "Bearer "+tok.AccessToken)
-	if strings.HasSuffix(a.path, ".ics") {
-		req.Header.Set("Accept", "text/calendar")
-	} else {
-		req.Header.Set("Accept", "application/json")
-	}
-	req.Header.Set("User-Agent", s.httpc.ua)
-	t0 := time.Now()
-	resp, err := s.httpc.c.Do(req)
-	p.WaitMs = ceilMs(time.Since(t0)) // the app builds its export before it answers
-	if err != nil {
-		return finish(store.StateMissing, a.name+" could not be reached: "+err.Error())
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
-		if g, why := s.grantFor(ctx, u, app); g == grantOff {
-			s.revokeLocked(context.WithoutCancel(ctx), u.ID, app, why)
-			return finish(store.StateRevoked, "switched off: "+why)
-		}
-		return finish(store.StateMissing, fmt.Sprintf("%s refused the export (%d)", a.name, resp.StatusCode))
-	}
-	if resp.StatusCode != http.StatusOK {
-		return finish(store.StateMissing, fmt.Sprintf("%s answered %d", a.name, resp.StatusCode))
-	}
+	// 2. read: only what changed, through the app's change feed when it has
+	// one (feed.go), else the whole export streamed through the adapter
 	insp := intake.NewInspector()
+	var batch *intake.Batch
+	var n int64
+	var mirror *intake.Mirror
 	var ms0, ms1 runtime.MemStats
 	runtime.ReadMemStats(&ms0)
 	t1 := time.Now()
-	batch, n, err := ad.Read(resp.Body, s.cfg.PullMaxBytes, insp)
+	read := false
+	if spec, ok := intake.Feeds[app]; ok && s.cfg.ChangeFeed {
+		fr := s.readFeed(ctx, u, a, spec, tok.URL, tok.AccessToken, trigger, insp, p)
+		switch {
+		case fr.refused:
+			if g, why := s.grantFor(ctx, u, app); g == grantOff {
+				s.revokeLocked(context.WithoutCancel(ctx), u.ID, app, why)
+				return finish(store.StateRevoked, "switched off: "+why)
+			}
+			return finish(store.StateMissing, a.name+" refused the change feed")
+		case fr.use:
+			read = true
+			batch, n, err, mirror, p.Mode = fr.batch, fr.n, fr.err, fr.mirror, fr.mode
+			if fr.why != "" {
+				s.log.Info("feed: full listing", "user", u.ID, "app", app, "why", fr.why)
+			}
+		default:
+			if fr.note != "no change feed" {
+				s.log.Warn("feed: reading the export instead", "user", u.ID, "app", app, "why", fr.note)
+			}
+			if rep := insp.Report(0, nil); rep.Verdict != "clean" {
+				// what crossed the link before the feed failed still counts
+				_ = s.store.SaveInspection(ctx, u.ID, app, p.ID, rep.Verdict, rep)
+				s.notice(ctx, u.ID, app, "check", fmt.Sprintf("%s sent something that looks like file contents or a message body (%s). Insights stored none of it.", a.name, rep.Flags[0].Path))
+				return finish(store.StateMissing, "forbidden content crossed the link")
+			}
+			insp = intake.NewInspector()
+		}
+	}
+	if !read {
+		p.Mode = "export"
+		req, rerr := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimRight(tok.URL, "/")+a.path, nil)
+		if rerr != nil {
+			return finish(store.StateMissing, rerr.Error())
+		}
+		req.Header.Set("Authorization", "Bearer "+tok.AccessToken)
+		if strings.HasSuffix(a.path, ".ics") {
+			req.Header.Set("Accept", "text/calendar")
+		} else {
+			req.Header.Set("Accept", "application/json")
+		}
+		req.Header.Set("User-Agent", s.httpc.ua)
+		t0 := time.Now()
+		resp, rerr := s.httpc.c.Do(req)
+		p.WaitMs += ceilMs(time.Since(t0)) // the app builds its export before it answers
+		if rerr != nil {
+			return finish(store.StateMissing, a.name+" could not be reached: "+rerr.Error())
+		}
+		defer resp.Body.Close()
+		if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
+			if g, why := s.grantFor(ctx, u, app); g == grantOff {
+				s.revokeLocked(context.WithoutCancel(ctx), u.ID, app, why)
+				return finish(store.StateRevoked, "switched off: "+why)
+			}
+			return finish(store.StateMissing, fmt.Sprintf("%s refused the export (%d)", a.name, resp.StatusCode))
+		}
+		if resp.StatusCode != http.StatusOK {
+			return finish(store.StateMissing, fmt.Sprintf("%s answered %d", a.name, resp.StatusCode))
+		}
+		runtime.ReadMemStats(&ms0)
+		t1 = time.Now()
+		batch, n, err = ad.Read(resp.Body, s.cfg.PullMaxBytes, insp)
+	}
 	p.ReadMs = ceilMs(time.Since(t1))
 	runtime.ReadMemStats(&ms1)
 	p.HeapBytes = int64(ms1.TotalAlloc - ms0.TotalAlloc) // allocated while reading (approximate: other work runs too)
@@ -151,7 +189,11 @@ func (s *Server) pull(ctx context.Context, u *store.User, app, trigger string) (
 		return finish(store.StateMissing, "writing the snapshot: "+err.Error())
 	}
 	p.StoredBytes = s.lake.SizeOf(stage)
-	return s.publish(ctx, u, a, p, batch, stage, epoch, finish)
+	res, err := s.publish(ctx, u, a, p, batch, stage, epoch, finish)
+	if err == nil && res != nil && res.State == store.StateComplete {
+		s.keepMirror(u.ID, app, epoch, mirror)
+	}
+	return res, err
 }
 
 // publish is the atomic end of a pull (also used by the demo seed).
