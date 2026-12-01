@@ -1,0 +1,161 @@
+{
+ "format": "pocket-records/1",
+ "full": true,
+ "complete": true,
+ "cursor": "",
+ "reset": false,
+ "more": false,
+ "filtered": true,
+ "meta": {
+  "app": "pocket-documents",
+  "count": 6,
+  "cut": 0,
+  "fields": {
+   "document": [
+    "id",
+    "title",
+    "document_type",
+    "correspondent",
+    "created",
+    "added_at",
+    "modified_at",
+    "tags[]",
+    "page_count",
+    "mime",
+    "size",
+    "amount",
+    "currency"
+   ]
+  },
+  "schema_version": "1",
+  "version": "0.12.0"
+ },
+ "changes": [
+  {
+   "kind": "document",
+   "id": "1",
+   "op": "upsert",
+   "record": {
+    "added_at": "2026-12-01T21:56:11.248Z",
+    "amount": 58.4,
+    "correspondent": "Elektroprivreda",
+    "created": "2026-03-14",
+    "currency": "EUR",
+    "document_type": "Invoice",
+    "id": 1,
+    "mime": "text/plain",
+    "modified_at": "2026-12-01T21:56:11.333865988Z",
+    "page_count": 1,
+    "size": 190,
+    "tags": [
+     "Home"
+    ],
+    "title": "Electricity invoice March 2026"
+   }
+  },
+  {
+   "kind": "document",
+   "id": "2",
+   "op": "upsert",
+   "record": {
+    "added_at": "2026-12-01T21:56:11.252Z",
+    "amount": 53.1,
+    "correspondent": "Elektroprivreda",
+    "created": "2026-04-15",
+    "currency": "EUR",
+    "document_type": "Invoice",
+    "id": 2,
+    "mime": "text/plain",
+    "modified_at": "2026-12-01T21:56:11.360123344Z",
+    "page_count": 1,
+    "size": 160,
+    "tags": [
+     "Home"
+    ],
+    "title": "Electricity invoice April 2026"
+   }
+  },
+  {
+   "kind": "document",
+   "id": "3",
+   "op": "upsert",
+   "record": {
+    "added_at": "2026-12-01T21:56:11.256Z",
+    "correspondent": "Landlord Ltd",
+    "created": "2025-09-01",
+    "document_type": "Contract",
+    "id": 3,
+    "mime": "text/plain",
+    "modified_at": "2026-12-01T21:56:11.384120508Z",
+    "page_count": 1,
+    "size": 214,
+    "tags": [
+     "Home"
+    ],
+    "title": "Apartment lease contract"
+   }
+  },
+  {
+   "kind": "document",
+   "id": "4",
+   "op": "upsert",
+   "record": {
+    "added_at": "2026-12-01T21:56:11.260Z",
+    "amount": 312,
+    "correspondent": "Sava Insurance",
+    "created": "2026-01-10",
+    "currency": "EUR",
+    "document_type": "Contract",
+    "id": 4,
+    "mime": "text/plain",
+    "modified_at": "2026-12-01T21:56:11.414211278Z",
+    "page_count": 1,
+    "size": 169,
+    "tags": [
+     "Car"
+    ],
+    "title": "Car insurance policy 2026"
+   }
+  },
+  {
+   "kind": "document",
+   "id": "5",
+   "op": "upsert",
+   "record": {
+    "added_at": "2026-12-01T21:56:11.264Z",
+    "created": "2026-02-20",
+    "id": 5,
+    "mime": "text/plain",
+    "modified_at": "2026-12-01T21:56:11.435783074Z",
+    "page_count": 1,
+    "size": 180,
+    "tags": [
+     "Tax"
+    ],
+    "title": "Annual tax statement 2025"
+   }
+  },
+  {
+   "kind": "document",
+   "id": "6",
+   "op": "upsert",
+   "record": {
+    "added_at": "2026-12-01T21:56:11.267Z",
+    "amount": 450,
+    "correspondent": "Landlord Ltd",
+    "created": "2025-10-03",
+    "currency": "EUR",
+    "document_type": "Invoice",
+    "id": 6,
+    "mime": "text/plain",
+    "modified_at": "2026-12-01T21:56:11.444510487Z",
+    "page_count": 1,
+    "size": 84,
+    "tags": [
+     "Home"
+    ],
+    "title": "Rent receipt October 2025"
+   }
+  }
+ ]
+}
