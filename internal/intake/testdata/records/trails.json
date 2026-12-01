@@ -1,0 +1,2374 @@
+{
+ "changes": [
+  {
+   "id": "1",
+   "kind": "route",
+   "op": "upsert",
+   "record": {
+    "activity": "hike",
+    "archived": false,
+    "created_at": "2026-12-01T21:56:02.783Z",
+    "distance_m": 5627,
+    "end_lat": 43.847,
+    "end_lng": 18.449,
+    "favourite": true,
+    "gain_m": 469,
+    "id": 1,
+    "last_done": "2026-11-28",
+    "level": "moderate",
+    "loop": true,
+    "loss_m": 467,
+    "max_ele": 1628,
+    "min_ele": 1159.4,
+    "minutes": 190,
+    "name": "Trebević from the cable car",
+    "outings_done": 2,
+    "region": "Trebević, Sarajevo",
+    "start_lat": 43.847,
+    "start_lng": 18.449,
+    "start_name": "Upper cable car station",
+    "tags": [
+     "close by",
+     "views"
+    ],
+    "updated_at": "2026-12-01T21:56:02.783Z"
+   }
+  },
+  {
+   "id": "2",
+   "kind": "route",
+   "op": "upsert",
+   "record": {
+    "activity": "hike",
+    "archived": false,
+    "created_at": "2026-12-01T21:56:02.785Z",
+    "distance_m": 6256,
+    "end_lat": 43.737,
+    "end_lng": 18.261,
+    "favourite": false,
+    "gain_m": 794,
+    "id": 2,
+    "last_done": "2026-11-04",
+    "level": "moderate",
+    "loop": false,
+    "loss_m": 796,
+    "max_ele": 2067,
+    "min_ele": 1269.7,
+    "minutes": 300,
+    "name": "Bjelašnica summit",
+    "outings_done": 4,
+    "region": "Bjelašnica",
+    "start_lat": 43.737,
+    "start_lng": 18.261,
+    "start_name": "Babin Do car park",
+    "tags": [
+     "summit",
+     "2000 m"
+    ],
+    "updated_at": "2026-12-01T21:56:02.785Z"
+   }
+  },
+  {
+   "id": "3",
+   "kind": "route",
+   "op": "upsert",
+   "record": {
+    "activity": "hike",
+    "archived": false,
+    "created_at": "2026-12-01T21:56:02.789Z",
+    "distance_m": 6920,
+    "end_lat": 43.662,
+    "end_lng": 18.232,
+    "favourite": true,
+    "gain_m": 228,
+    "id": 3,
+    "last_done": "2026-10-07",
+    "level": "easy",
+    "loop": false,
+    "loss_m": 224,
+    "max_ele": 1520.9,
+    "min_ele": 1339.2,
+    "minutes": 140,
+    "name": "Umoljani to Lukomir",
+    "outings_done": 4,
+    "region": "Bjelašnica",
+    "start_lat": 43.662,
+    "start_lng": 18.232,
+    "start_name": "Umoljani",
+    "tags": [
+     "villages",
+     "canyon"
+    ],
+    "updated_at": "2026-12-01T21:56:02.789Z"
+   }
+  },
+  {
+   "id": "4",
+   "kind": "route",
+   "op": "upsert",
+   "record": {
+    "activity": "hike",
+    "archived": false,
+    "created_at": "2026-12-01T21:56:02.790Z",
+    "distance_m": 3670,
+    "end_lat": 43.936,
+    "end_lng": 18.451,
+    "favourite": false,
+    "gain_m": 230,
+    "id": 4,
+    "last_done": "2026-11-11",
+    "level": "easy",
+    "loop": false,
+    "loss_m": 230,
+    "max_ele": 1130.6,
+    "min_ele": 1010,
+    "minutes": 100,
+    "name": "Skakavac waterfall",
+    "outings_done": 3,
+    "region": "Nahorevo, Sarajevo",
+    "start_lat": 43.936,
+    "start_lng": 18.451,
+    "start_name": "Skakavac hut road",
+    "tags": [
+     "waterfall",
+     "easy"
+    ],
+    "updated_at": "2026-12-01T21:56:02.790Z"
+   }
+  },
+  {
+   "id": "5",
+   "kind": "route",
+   "op": "upsert",
+   "record": {
+    "activity": "walk",
+    "archived": false,
+    "created_at": "2026-12-01T21:56:02.793Z",
+    "distance_m": 7190,
+    "end_lat": 43.83,
+    "end_lng": 18.31,
+    "favourite": false,
+    "gain_m": 29,
+    "id": 5,
+    "last_done": "2026-06-09",
+    "level": "easy",
+    "loop": false,
+    "loss_m": 29,
+    "max_ele": 506.7,
+    "min_ele": 497.3,
+    "minutes": 100,
+    "name": "Ilidža to Vrelo Bosne",
+    "outings_done": 1,
+    "region": "Ilidža",
+    "start_lat": 43.83,
+    "start_lng": 18.31,
+    "start_name": "Ilidža tram stop",
+    "tags": [
+     "flat",
+     "family"
+    ],
+    "updated_at": "2026-12-01T21:56:02.793Z"
+   }
+  },
+  {
+   "id": "6",
+   "kind": "route",
+   "op": "upsert",
+   "record": {
+    "activity": "hike",
+    "archived": false,
+    "created_at": "2026-12-01T21:56:02.796Z",
+    "distance_m": 5104,
+    "end_lat": 43.733,
+    "end_lng": 18.566,
+    "favourite": false,
+    "gain_m": 355,
+    "id": 6,
+    "last_done": "",
+    "level": "moderate",
+    "loop": true,
+    "loss_m": 353,
+    "max_ele": 1915.7,
+    "min_ele": 1558.1,
+    "minutes": 150,
+    "name": "Jahorina: Ogorjelica",
+    "outings_done": 0,
+    "region": "Jahorina",
+    "start_lat": 43.733,
+    "start_lng": 18.566,
+    "start_name": "Poljice",
+    "tags": [
+     "summit"
+    ],
+    "updated_at": "2026-12-01T21:56:02.796Z"
+   }
+  },
+  {
+   "id": "7",
+   "kind": "route",
+   "op": "upsert",
+   "record": {
+    "activity": "bike",
+    "archived": false,
+    "created_at": "2026-12-01T21:56:02.814Z",
+    "distance_m": 24428,
+    "end_lat": 43.857,
+    "end_lng": 18.406,
+    "favourite": false,
+    "gain_m": 40,
+    "id": 7,
+    "last_done": "2026-11-22",
+    "level": "easy",
+    "loop": true,
+    "loss_m": 44,
+    "max_ele": 522.3,
+    "min_ele": 497.7,
+    "minutes": 70,
+    "name": "Sarajevo – Vrelo Bosne loop",
+    "outings_done": 5,
+    "region": "Sarajevo",
+    "start_lat": 43.857,
+    "start_lng": 18.406,
+    "start_name": "Marijin Dvor",
+    "tags": [
+     "flat",
+     "after work"
+    ],
+    "updated_at": "2026-12-01T21:56:02.814Z"
+   }
+  },
+  {
+   "id": "8",
+   "kind": "route",
+   "op": "upsert",
+   "record": {
+    "activity": "gravel",
+    "archived": false,
+    "created_at": "2026-12-01T21:56:02.826Z",
+    "distance_m": 13450,
+    "end_lat": 43.799,
+    "end_lng": 18.317,
+    "favourite": false,
+    "gain_m": 729,
+    "id": 8,
+    "last_done": "2026-10-21",
+    "level": "moderate",
+    "loop": false,
+    "loss_m": 729,
+    "max_ele": 1251.7,
+    "min_ele": 519.1,
+    "minutes": 125,
+    "name": "Igman by gravel",
+    "outings_done": 2,
+    "region": "Igman",
+    "start_lat": 43.799,
+    "start_lng": 18.317,
+    "start_name": "Hrasnica",
+    "tags": [
+     "climb"
+    ],
+    "updated_at": "2026-12-01T21:56:02.826Z"
+   }
+  },
+  {
+   "id": "9",
+   "kind": "route",
+   "op": "upsert",
+   "record": {
+    "activity": "run",
+    "archived": false,
+    "created_at": "2026-12-01T21:56:02.845Z",
+    "distance_m": 5066,
+    "end_lat": 43.855,
+    "end_lng": 18.395,
+    "favourite": false,
+    "gain_m": 23,
+    "id": 9,
+    "last_done": "2026-11-18",
+    "level": "easy",
+    "loop": false,
+    "loss_m": 24,
+    "max_ele": 519.3,
+    "min_ele": 512,
+    "minutes": 35,
+    "name": "Wilson's Promenade run",
+    "outings_done": 3,
+    "region": "Sarajevo",
+    "start_lat": 43.855,
+    "start_lng": 18.395,
+    "start_name": "Wilsonovo šetalište",
+    "tags": [
+     "flat"
+    ],
+    "updated_at": "2026-12-01T21:56:02.845Z"
+   }
+  },
+  {
+   "id": "10",
+   "kind": "route",
+   "op": "upsert",
+   "record": {
+    "activity": "hike",
+    "archived": true,
+    "created_at": "2026-12-01T21:56:06.444Z",
+    "distance_m": 1523,
+    "end_lat": 43.823,
+    "end_lng": 18.468,
+    "favourite": false,
+    "gain_m": 0,
+    "id": 10,
+    "last_done": "2026-06-13",
+    "level": "hard",
+    "loop": false,
+    "loss_m": 0,
+    "max_ele": 1500,
+    "min_ele": 1500,
+    "minutes": 25,
+    "name": "Old ridge path",
+    "outings_done": 1,
+    "region": "Treskavica",
+    "start_lat": 43.812,
+    "start_lng": 18.457,
+    "start_name": "Trnovo",
+    "tags": [
+     "archived"
+    ],
+    "updated_at": "2026-12-01T21:56:06.444Z"
+   }
+  },
+  {
+   "id": "1",
+   "kind": "outing",
+   "op": "upsert",
+   "record": {
+    "activity": "hike",
+    "cal_ref": "",
+    "created_at": "2026-12-01T21:56:02.867Z",
+    "date": "2026-11-28",
+    "distance_m": 5693,
+    "gain_m": 509,
+    "health_ref": "",
+    "id": 1,
+    "minutes": 162,
+    "note_ref": "",
+    "people": [],
+    "rating": 0,
+    "route_id": 1,
+    "route_name": "Trebević from the cable car",
+    "start_lat": 43.847,
+    "start_lng": 18.449,
+    "start_time": "09:30",
+    "status": "done",
+    "title": "",
+    "trip_name": "",
+    "trip_ref": "",
+    "updated_at": "2026-12-01T21:56:02.922401286Z"
+   }
+  },
+  {
+   "id": "2",
+   "kind": "outing",
+   "op": "upsert",
+   "record": {
+    "activity": "bike",
+    "cal_ref": "",
+    "created_at": "2026-12-01T21:56:02.923Z",
+    "date": "2026-11-22",
+    "distance_m": 24770,
+    "gain_m": 819,
+    "health_ref": "",
+    "id": 2,
+    "minutes": 131,
+    "note_ref": "",
+    "people": [
+     {
+      "email": "amar@example.com",
+      "name": "Amar Kovač"
+     }
+    ],
+    "rating": 4,
+    "route_id": 7,
+    "route_name": "Sarajevo – Vrelo Bosne loop",
+    "start_lat": 43.857,
+    "start_lng": 18.406,
+    "start_time": "09:45",
+    "status": "done",
+    "title": "",
+    "trip_name": "",
+    "trip_ref": "",
+    "updated_at": "2026-12-01T21:56:03.727208681Z"
+   }
+  },
+  {
+   "id": "3",
+   "kind": "outing",
+   "op": "upsert",
+   "record": {
+    "activity": "run",
+    "cal_ref": "",
+    "created_at": "2026-12-01T21:56:03.727Z",
+    "date": "2026-11-18",
+    "distance_m": 5111,
+    "gain_m": 151,
+    "health_ref": "",
+    "id": 3,
+    "minutes": 55,
+    "note_ref": "",
+    "people": [
+     {
+      "email": "amar@example.com",
+      "name": "Amar Kovač"
+     }
+    ],
+    "rating": 4,
+    "route_id": 9,
+    "route_name": "Wilson's Promenade run",
+    "start_lat": 43.855,
+    "start_lng": 18.395,
+    "start_time": "09:00",
+    "status": "done",
+    "title": "",
+    "trip_name": "",
+    "trip_ref": "",
+    "updated_at": "2026-12-01T21:56:03.745545382Z"
+   }
+  },
+  {
+   "id": "4",
+   "kind": "outing",
+   "op": "upsert",
+   "record": {
+    "activity": "hike",
+    "cal_ref": "",
+    "created_at": "2026-12-01T21:56:03.745Z",
+    "date": "2026-11-11",
+    "distance_m": 3701,
+    "gain_m": 255,
+    "health_ref": "",
+    "id": 4,
+    "minutes": 109,
+    "note_ref": "",
+    "people": [
+     {
+      "email": "lejla@example.com",
+      "name": "Lejla Hadžić"
+     }
+    ],
+    "rating": 4,
+    "route_id": 4,
+    "route_name": "Skakavac waterfall",
+    "start_lat": 43.936,
+    "start_lng": 18.451,
+    "start_time": "08:45",
+    "status": "done",
+    "title": "",
+    "trip_name": "",
+    "trip_ref": "",
+    "updated_at": "2026-12-01T21:56:03.764091324Z"
+   }
+  },
+  {
+   "id": "5",
+   "kind": "outing",
+   "op": "upsert",
+   "record": {
+    "activity": "hike",
+    "cal_ref": "",
+    "created_at": "2026-12-01T21:56:03.764Z",
+    "date": "2026-11-04",
+    "distance_m": 6360,
+    "gain_m": 814,
+    "health_ref": "",
+    "id": 5,
+    "minutes": 194,
+    "note_ref": "",
+    "people": [
+     {
+      "email": "lejla@example.com",
+      "name": "Lejla Hadžić"
+     }
+    ],
+    "rating": 4,
+    "route_id": 2,
+    "route_name": "Bjelašnica summit",
+    "start_lat": 43.737,
+    "start_lng": 18.261,
+    "start_time": "09:15",
+    "status": "done",
+    "title": "",
+    "trip_name": "",
+    "trip_ref": "",
+    "updated_at": "2026-12-01T21:56:03.838261234Z"
+   }
+  },
+  {
+   "id": "6",
+   "kind": "outing",
+   "op": "upsert",
+   "record": {
+    "activity": "hike",
+    "cal_ref": "",
+    "created_at": "2026-12-01T21:56:03.838Z",
+    "date": "2026-10-28",
+    "distance_m": 6286,
+    "gain_m": 834,
+    "health_ref": "",
+    "id": 6,
+    "minutes": 190,
+    "note_ref": "",
+    "people": [
+     {
+      "email": "amar@example.com",
+      "name": "Amar Kovač"
+     }
+    ],
+    "rating": 4,
+    "route_id": 2,
+    "route_name": "Bjelašnica summit",
+    "start_lat": 43.737,
+    "start_lng": 18.261,
+    "start_time": "09:30",
+    "status": "done",
+    "title": "",
+    "trip_name": "",
+    "trip_ref": "",
+    "updated_at": "2026-12-01T21:56:04.01939311Z"
+   }
+  },
+  {
+   "id": "7",
+   "kind": "outing",
+   "op": "upsert",
+   "record": {
+    "activity": "gravel",
+    "cal_ref": "",
+    "created_at": "2026-12-01T21:56:04.021Z",
+    "date": "2026-10-21",
+    "distance_m": 13643,
+    "gain_m": 833,
+    "health_ref": "",
+    "id": 7,
+    "minutes": 150,
+    "note_ref": "",
+    "people": [
+     {
+      "email": "",
+      "name": "Amar Kovač"
+     },
+     {
+      "email": "",
+      "name": "Mirza Begić"
+     }
+    ],
+    "rating": 3,
+    "route_id": 8,
+    "route_name": "Igman by gravel",
+    "start_lat": 43.799,
+    "start_lng": 18.317,
+    "start_time": "08:30",
+    "status": "done",
+    "title": "",
+    "trip_name": "",
+    "trip_ref": "",
+    "updated_at": "2026-12-01T21:56:04.130399334Z"
+   }
+  },
+  {
+   "id": "8",
+   "kind": "outing",
+   "op": "upsert",
+   "record": {
+    "activity": "bike",
+    "cal_ref": "",
+    "created_at": "2026-12-01T21:56:04.131Z",
+    "date": "2026-10-14",
+    "distance_m": 24825,
+    "gain_m": 764,
+    "health_ref": "",
+    "id": 8,
+    "minutes": 133,
+    "note_ref": "",
+    "people": [
+     {
+      "email": "amar@example.com",
+      "name": "Amar Kovač"
+     }
+    ],
+    "rating": 4,
+    "route_id": 7,
+    "route_name": "Sarajevo – Vrelo Bosne loop",
+    "start_lat": 43.857,
+    "start_lng": 18.406,
+    "start_time": "09:30",
+    "status": "done",
+    "title": "",
+    "trip_name": "",
+    "trip_ref": "",
+    "updated_at": "2026-12-01T21:56:04.490574291Z"
+   }
+  },
+  {
+   "id": "9",
+   "kind": "outing",
+   "op": "upsert",
+   "record": {
+    "activity": "hike",
+    "cal_ref": "",
+    "created_at": "2026-12-01T21:56:04.491Z",
+    "date": "2026-10-07",
+    "distance_m": 7046,
+    "gain_m": 331,
+    "health_ref": "",
+    "id": 9,
+    "minutes": 147,
+    "note_ref": "",
+    "people": [
+     {
+      "email": "",
+      "name": "Amar Kovač"
+     },
+     {
+      "email": "",
+      "name": "Mirza Begić"
+     }
+    ],
+    "rating": 4,
+    "route_id": 3,
+    "route_name": "Umoljani to Lukomir",
+    "start_lat": 43.662,
+    "start_lng": 18.232,
+    "start_time": "08:00",
+    "status": "done",
+    "title": "",
+    "trip_name": "",
+    "trip_ref": "",
+    "updated_at": "2026-12-01T21:56:04.532406124Z"
+   }
+  },
+  {
+   "id": "10",
+   "kind": "outing",
+   "op": "upsert",
+   "record": {
+    "activity": "bike",
+    "cal_ref": "",
+    "created_at": "2026-12-01T21:56:04.532Z",
+    "date": "2026-09-30",
+    "distance_m": 24774,
+    "gain_m": 787,
+    "health_ref": "",
+    "id": 10,
+    "minutes": 129,
+    "note_ref": "",
+    "people": [
+     {
+      "email": "amar@example.com",
+      "name": "Amar Kovač"
+     }
+    ],
+    "rating": 3,
+    "route_id": 7,
+    "route_name": "Sarajevo – Vrelo Bosne loop",
+    "start_lat": 43.857,
+    "start_lng": 18.406,
+    "start_time": "09:45",
+    "status": "done",
+    "title": "",
+    "trip_name": "",
+    "trip_ref": "",
+    "updated_at": "2026-12-01T21:56:04.864853354Z"
+   }
+  },
+  {
+   "id": "11",
+   "kind": "outing",
+   "op": "upsert",
+   "record": {
+    "activity": "hike",
+    "cal_ref": "",
+    "created_at": "2026-12-01T21:56:04.865Z",
+    "date": "2026-09-22",
+    "distance_m": 6362,
+    "gain_m": 814,
+    "health_ref": "",
+    "id": 11,
+    "minutes": 196,
+    "note_ref": "",
+    "people": [
+     {
+      "email": "",
+      "name": "Amar Kovač"
+     },
+     {
+      "email": "",
+      "name": "Mirza Begić"
+     }
+    ],
+    "rating": 5,
+    "route_id": 2,
+    "route_name": "Bjelašnica summit",
+    "start_lat": 43.737,
+    "start_lng": 18.261,
+    "start_time": "10:45",
+    "status": "done",
+    "title": "",
+    "trip_name": "",
+    "trip_ref": "",
+    "updated_at": "2026-12-01T21:56:04.875993223Z"
+   }
+  },
+  {
+   "id": "12",
+   "kind": "outing",
+   "op": "upsert",
+   "record": {
+    "activity": "hike",
+    "cal_ref": "",
+    "created_at": "2026-12-01T21:56:04.876Z",
+    "date": "2026-09-15",
+    "distance_m": 6987,
+    "gain_m": 302,
+    "health_ref": "",
+    "id": 12,
+    "minutes": 149,
+    "note_ref": "",
+    "people": [
+     {
+      "email": "lejla@example.com",
+      "name": "Lejla Hadžić"
+     }
+    ],
+    "rating": 4,
+    "route_id": 3,
+    "route_name": "Umoljani to Lukomir",
+    "start_lat": 43.662,
+    "start_lng": 18.232,
+    "start_time": "10:30",
+    "status": "done",
+    "title": "",
+    "trip_name": "",
+    "trip_ref": "",
+    "updated_at": "2026-12-01T21:56:04.898047258Z"
+   }
+  },
+  {
+   "id": "13",
+   "kind": "outing",
+   "op": "upsert",
+   "record": {
+    "activity": "hike",
+    "cal_ref": "",
+    "created_at": "2026-12-01T21:56:04.898Z",
+    "date": "2026-09-02",
+    "distance_m": 5706,
+    "gain_m": 502,
+    "health_ref": "",
+    "id": 13,
+    "minutes": 141,
+    "note_ref": "",
+    "people": [],
+    "rating": 5,
+    "route_id": 1,
+    "route_name": "Trebević from the cable car",
+    "start_lat": 43.847,
+    "start_lng": 18.449,
+    "start_time": "09:15",
+    "status": "done",
+    "title": "",
+    "trip_name": "",
+    "trip_ref": "",
+    "updated_at": "2026-12-01T21:56:04.911712528Z"
+   }
+  },
+  {
+   "id": "14",
+   "kind": "outing",
+   "op": "upsert",
+   "record": {
+    "activity": "hike",
+    "cal_ref": "",
+    "created_at": "2026-12-01T21:56:04.912Z",
+    "date": "2026-08-19",
+    "distance_m": 6976,
+    "gain_m": 319,
+    "health_ref": "",
+    "id": 14,
+    "minutes": 143,
+    "note_ref": "",
+    "people": [
+     {
+      "email": "amar@example.com",
+      "name": "Amar Kovač"
+     }
+    ],
+    "rating": 3,
+    "route_id": 3,
+    "route_name": "Umoljani to Lukomir",
+    "start_lat": 43.662,
+    "start_lng": 18.232,
+    "start_time": "08:30",
+    "status": "done",
+    "title": "",
+    "trip_name": "",
+    "trip_ref": "",
+    "updated_at": "2026-12-01T21:56:04.937894934Z"
+   }
+  },
+  {
+   "id": "15",
+   "kind": "outing",
+   "op": "upsert",
+   "record": {
+    "activity": "hike",
+    "cal_ref": "",
+    "created_at": "2026-12-01T21:56:04.938Z",
+    "date": "2026-08-05",
+    "distance_m": 3699,
+    "gain_m": 265,
+    "health_ref": "",
+    "id": 15,
+    "minutes": 105,
+    "note_ref": "",
+    "people": [],
+    "rating": 3,
+    "route_id": 4,
+    "route_name": "Skakavac waterfall",
+    "start_lat": 43.936,
+    "start_lng": 18.451,
+    "start_time": "08:45",
+    "status": "done",
+    "title": "",
+    "trip_name": "",
+    "trip_ref": "",
+    "updated_at": "2026-12-01T21:56:04.943802738Z"
+   }
+  },
+  {
+   "id": "16",
+   "kind": "outing",
+   "op": "upsert",
+   "record": {
+    "activity": "run",
+    "cal_ref": "",
+    "created_at": "2026-12-01T21:56:04.944Z",
+    "date": "2026-07-23",
+    "distance_m": 5152,
+    "gain_m": 141,
+    "health_ref": "",
+    "id": 16,
+    "minutes": 56,
+    "note_ref": "",
+    "people": [],
+    "rating": 4,
+    "route_id": 9,
+    "route_name": "Wilson's Promenade run",
+    "start_lat": 43.855,
+    "start_lng": 18.395,
+    "start_time": "10:00",
+    "status": "done",
+    "title": "",
+    "trip_name": "",
+    "trip_ref": "",
+    "updated_at": "2026-12-01T21:56:04.958218286Z"
+   }
+  },
+  {
+   "id": "17",
+   "kind": "outing",
+   "op": "upsert",
+   "record": {
+    "activity": "hike",
+    "cal_ref": "",
+    "created_at": "2026-12-01T21:56:04.962Z",
+    "date": "2026-07-08",
+    "distance_m": 6306,
+    "gain_m": 840,
+    "health_ref": "",
+    "id": 17,
+    "minutes": 184,
+    "note_ref": "",
+    "people": [
+     {
+      "email": "amar@example.com",
+      "name": "Amar Kovač"
+     }
+    ],
+    "rating": 4,
+    "route_id": 2,
+    "route_name": "Bjelašnica summit",
+    "start_lat": 43.737,
+    "start_lng": 18.261,
+    "start_time": "09:15",
+    "status": "done",
+    "title": "",
+    "trip_name": "",
+    "trip_ref": "",
+    "updated_at": "2026-12-01T21:56:04.983104328Z"
+   }
+  },
+  {
+   "id": "18",
+   "kind": "outing",
+   "op": "upsert",
+   "record": {
+    "activity": "gravel",
+    "cal_ref": "",
+    "created_at": "2026-12-01T21:56:04.983Z",
+    "date": "2026-06-24",
+    "distance_m": 13676,
+    "gain_m": 886,
+    "health_ref": "",
+    "id": 18,
+    "minutes": 139,
+    "note_ref": "",
+    "people": [
+     {
+      "email": "",
+      "name": "Amar Kovač"
+     },
+     {
+      "email": "",
+      "name": "Mirza Begić"
+     }
+    ],
+    "rating": 5,
+    "route_id": 8,
+    "route_name": "Igman by gravel",
+    "start_lat": 43.799,
+    "start_lng": 18.317,
+    "start_time": "10:30",
+    "status": "done",
+    "title": "",
+    "trip_name": "",
+    "trip_ref": "",
+    "updated_at": "2026-12-01T21:56:05.19101932Z"
+   }
+  },
+  {
+   "id": "19",
+   "kind": "outing",
+   "op": "upsert",
+   "record": {
+    "activity": "walk",
+    "cal_ref": "",
+    "created_at": "2026-12-01T21:56:05.192Z",
+    "date": "2026-06-09",
+    "distance_m": 7280,
+    "gain_m": 266,
+    "health_ref": "",
+    "id": 19,
+    "minutes": 128,
+    "note_ref": "",
+    "people": [],
+    "rating": 5,
+    "route_id": 5,
+    "route_name": "Ilidža to Vrelo Bosne",
+    "start_lat": 43.83,
+    "start_lng": 18.31,
+    "start_time": "10:15",
+    "status": "done",
+    "title": "",
+    "trip_name": "",
+    "trip_ref": "",
+    "updated_at": "2026-12-01T21:56:05.230054664Z"
+   }
+  },
+  {
+   "id": "20",
+   "kind": "outing",
+   "op": "upsert",
+   "record": {
+    "activity": "run",
+    "cal_ref": "",
+    "created_at": "2026-12-01T21:56:05.230Z",
+    "date": "2026-05-26",
+    "distance_m": 5171,
+    "gain_m": 156,
+    "health_ref": "",
+    "id": 20,
+    "minutes": 58,
+    "note_ref": "",
+    "people": [
+     {
+      "email": "lejla@example.com",
+      "name": "Lejla Hadžić"
+     }
+    ],
+    "rating": 4,
+    "route_id": 9,
+    "route_name": "Wilson's Promenade run",
+    "start_lat": 43.855,
+    "start_lng": 18.395,
+    "start_time": "08:30",
+    "status": "done",
+    "title": "",
+    "trip_name": "",
+    "trip_ref": "",
+    "updated_at": "2026-12-01T21:56:05.246096627Z"
+   }
+  },
+  {
+   "id": "21",
+   "kind": "outing",
+   "op": "upsert",
+   "record": {
+    "activity": "hike",
+    "cal_ref": "",
+    "created_at": "2026-12-01T21:56:05.246Z",
+    "date": "2026-05-12",
+    "distance_m": 7006,
+    "gain_m": 329,
+    "health_ref": "",
+    "id": 21,
+    "minutes": 139,
+    "note_ref": "",
+    "people": [
+     {
+      "email": "",
+      "name": "Amar Kovač"
+     },
+     {
+      "email": "",
+      "name": "Mirza Begić"
+     }
+    ],
+    "rating": 5,
+    "route_id": 3,
+    "route_name": "Umoljani to Lukomir",
+    "start_lat": 43.662,
+    "start_lng": 18.232,
+    "start_time": "09:45",
+    "status": "done",
+    "title": "",
+    "trip_name": "",
+    "trip_ref": "",
+    "updated_at": "2026-12-01T21:56:05.323442975Z"
+   }
+  },
+  {
+   "id": "22",
+   "kind": "outing",
+   "op": "upsert",
+   "record": {
+    "activity": "bike",
+    "cal_ref": "",
+    "created_at": "2026-12-01T21:56:05.324Z",
+    "date": "2026-04-28",
+    "distance_m": 24860,
+    "gain_m": 833,
+    "health_ref": "",
+    "id": 22,
+    "minutes": 135,
+    "note_ref": "",
+    "people": [
+     {
+      "email": "amar@example.com",
+      "name": "Amar Kovač"
+     }
+    ],
+    "rating": 3,
+    "route_id": 7,
+    "route_name": "Sarajevo – Vrelo Bosne loop",
+    "start_lat": 43.857,
+    "start_lng": 18.406,
+    "start_time": "09:15",
+    "status": "done",
+    "title": "",
+    "trip_name": "",
+    "trip_ref": "",
+    "updated_at": "2026-12-01T21:56:05.836349138Z"
+   }
+  },
+  {
+   "id": "23",
+   "kind": "outing",
+   "op": "upsert",
+   "record": {
+    "activity": "hike",
+    "cal_ref": "",
+    "created_at": "2026-12-01T21:56:05.836Z",
+    "date": "2026-04-14",
+    "distance_m": 3675,
+    "gain_m": 267,
+    "health_ref": "",
+    "id": 23,
+    "minutes": 101,
+    "note_ref": "",
+    "people": [
+     {
+      "email": "amar@example.com",
+      "name": "Amar Kovač"
+     }
+    ],
+    "rating": 3,
+    "route_id": 4,
+    "route_name": "Skakavac waterfall",
+    "start_lat": 43.936,
+    "start_lng": 18.451,
+    "start_time": "09:15",
+    "status": "done",
+    "title": "",
+    "trip_name": "",
+    "trip_ref": "",
+    "updated_at": "2026-12-01T21:56:05.853230077Z"
+   }
+  },
+  {
+   "id": "24",
+   "kind": "outing",
+   "op": "upsert",
+   "record": {
+    "activity": "bike",
+    "cal_ref": "",
+    "created_at": "2026-12-01T21:56:05.854Z",
+    "date": "2026-04-05",
+    "distance_m": 24749,
+    "gain_m": 746,
+    "health_ref": "",
+    "id": 24,
+    "minutes": 129,
+    "note_ref": "",
+    "people": [
+     {
+      "email": "",
+      "name": "Amar Kovač"
+     },
+     {
+      "email": "",
+      "name": "Mirza Begić"
+     }
+    ],
+    "rating": 5,
+    "route_id": 7,
+    "route_name": "Sarajevo – Vrelo Bosne loop",
+    "start_lat": 43.857,
+    "start_lng": 18.406,
+    "start_time": "09:45",
+    "status": "done",
+    "title": "",
+    "trip_name": "",
+    "trip_ref": "",
+    "updated_at": "2026-12-01T21:56:06.397307464Z"
+   }
+  },
+  {
+   "id": "25",
+   "kind": "outing",
+   "op": "upsert",
+   "record": {
+    "activity": "hike",
+    "cal_ref": "",
+    "created_at": "2026-12-01T21:56:06.397Z",
+    "date": "2026-11-30",
+    "distance_m": 3670,
+    "gain_m": 230,
+    "health_ref": "",
+    "id": 25,
+    "minutes": 100,
+    "note_ref": "",
+    "people": [
+     {
+      "email": "amar@example.com",
+      "name": "Amar Kovač"
+     }
+    ],
+    "rating": 0,
+    "route_id": 4,
+    "route_name": "Skakavac waterfall",
+    "start_lat": 43.936,
+    "start_lng": 18.451,
+    "start_time": "10:00",
+    "status": "planned",
+    "title": "",
+    "trip_name": "",
+    "trip_ref": "",
+    "updated_at": "2026-12-01T21:56:06.397Z"
+   }
+  },
+  {
+   "id": "26",
+   "kind": "outing",
+   "op": "upsert",
+   "record": {
+    "activity": "hike",
+    "cal_ref": "",
+    "created_at": "2026-12-01T21:56:06.398Z",
+    "date": "2026-12-03",
+    "distance_m": 6256,
+    "gain_m": 794,
+    "health_ref": "",
+    "id": 26,
+    "minutes": 300,
+    "note_ref": "",
+    "people": [
+     {
+      "email": "amar@example.com",
+      "name": "Amar Kovač"
+     }
+    ],
+    "rating": 0,
+    "route_id": 2,
+    "route_name": "Bjelašnica summit",
+    "start_lat": 43.737,
+    "start_lng": 18.261,
+    "start_time": "08:30",
+    "status": "planned",
+    "title": "",
+    "trip_name": "",
+    "trip_ref": "",
+    "updated_at": "2026-12-01T21:56:06.398Z"
+   }
+  },
+  {
+   "id": "27",
+   "kind": "outing",
+   "op": "upsert",
+   "record": {
+    "activity": "hike",
+    "cal_ref": "",
+    "created_at": "2026-12-01T21:56:06.444Z",
+    "date": "2026-12-10",
+    "distance_m": 6920,
+    "gain_m": 228,
+    "health_ref": "",
+    "id": 27,
+    "minutes": 140,
+    "note_ref": "",
+    "people": [
+     {
+      "email": "",
+      "name": "Amar Kovač"
+     },
+     {
+      "email": "",
+      "name": "Mirza Begić"
+     }
+    ],
+    "rating": 0,
+    "route_id": 3,
+    "route_name": "Umoljani to Lukomir",
+    "start_lat": 43.662,
+    "start_lng": 18.232,
+    "start_time": "09:00",
+    "status": "planned",
+    "title": "",
+    "trip_name": "",
+    "trip_ref": "",
+    "updated_at": "2026-12-01T21:56:06.444Z"
+   }
+  },
+  {
+   "id": "28",
+   "kind": "outing",
+   "op": "upsert",
+   "record": {
+    "activity": "hike",
+    "cal_ref": "calendar:44",
+    "created_at": "2026-12-01T21:56:06.444Z",
+    "date": "2026-06-13",
+    "distance_m": 1523,
+    "gain_m": 0,
+    "health_ref": "health:81",
+    "id": 28,
+    "minutes": 450,
+    "note_ref": "notes:17",
+    "people": [
+     {
+      "email": "friend@example.com",
+      "name": "Test Friend"
+     }
+    ],
+    "rating": 5,
+    "route_id": 10,
+    "route_name": "Old ridge path",
+    "start_lat": 43.812,
+    "start_lng": 18.457,
+    "start_time": "07:30",
+    "status": "done",
+    "title": "Treskavica weekend",
+    "trip_name": "Mountains in June",
+    "trip_ref": "travel:3",
+    "updated_at": "2026-12-01T21:56:06.444Z"
+   }
+  },
+  {
+   "id": "1",
+   "kind": "spot",
+   "op": "upsert",
+   "record": {
+    "created_at": "2026-12-01T21:56:02.784Z",
+    "ele": 1627,
+    "id": 1,
+    "kind": "summit",
+    "lat": 43.826,
+    "lng": 18.453,
+    "name": "Đokin toranj",
+    "place_ref": "",
+    "route_id": 1,
+    "route_name": "Trebević from the cable car"
+   }
+  },
+  {
+   "id": "2",
+   "kind": "spot",
+   "op": "upsert",
+   "record": {
+    "created_at": "2026-12-01T21:56:02.784Z",
+    "ele": 1320,
+    "id": 2,
+    "kind": "viewpoint",
+    "lat": 43.837,
+    "lng": 18.443,
+    "name": "Bobsleigh track",
+    "place_ref": "",
+    "route_id": 1,
+    "route_name": "Trebević from the cable car"
+   }
+  },
+  {
+   "id": "3",
+   "kind": "spot",
+   "op": "upsert",
+   "record": {
+    "created_at": "2026-12-01T21:56:02.784Z",
+    "ele": 1160,
+    "id": 3,
+    "kind": "food",
+    "lat": 43.847,
+    "lng": 18.449,
+    "name": "Kafana on Trebević",
+    "place_ref": "",
+    "route_id": 1,
+    "route_name": "Trebević from the cable car"
+   }
+  },
+  {
+   "id": "4",
+   "kind": "spot",
+   "op": "upsert",
+   "record": {
+    "created_at": "2026-12-01T21:56:02.786Z",
+    "ele": 1270,
+    "id": 4,
+    "kind": "parking",
+    "lat": 43.737,
+    "lng": 18.262,
+    "name": "Babin Do",
+    "place_ref": "",
+    "route_id": 2,
+    "route_name": "Bjelašnica summit"
+   }
+  },
+  {
+   "id": "5",
+   "kind": "spot",
+   "op": "upsert",
+   "record": {
+    "created_at": "2026-12-01T21:56:02.786Z",
+    "ele": 1420,
+    "id": 5,
+    "kind": "water",
+    "lat": 43.731,
+    "lng": 18.26,
+    "name": "Spring under the lift",
+    "place_ref": "",
+    "route_id": 2,
+    "route_name": "Bjelašnica summit"
+   }
+  },
+  {
+   "id": "6",
+   "kind": "spot",
+   "op": "upsert",
+   "record": {
+    "created_at": "2026-12-01T21:56:02.786Z",
+    "ele": 2067,
+    "id": 6,
+    "kind": "summit",
+    "lat": 43.712,
+    "lng": 18.255,
+    "name": "Bjelašnica (2067 m)",
+    "place_ref": "",
+    "route_id": 2,
+    "route_name": "Bjelašnica summit"
+   }
+  },
+  {
+   "id": "7",
+   "kind": "spot",
+   "op": "upsert",
+   "record": {
+    "created_at": "2026-12-01T21:56:02.787Z",
+    "ele": 1830,
+    "id": 7,
+    "kind": "danger",
+    "lat": 43.719,
+    "lng": 18.257,
+    "name": "Open ridge",
+    "place_ref": "",
+    "route_id": 2,
+    "route_name": "Bjelašnica summit"
+   }
+  },
+  {
+   "id": "8",
+   "kind": "spot",
+   "op": "upsert",
+   "record": {
+    "created_at": "2026-12-01T21:56:02.789Z",
+    "ele": 1340,
+    "id": 8,
+    "kind": "food",
+    "lat": 43.663,
+    "lng": 18.232,
+    "name": "Umoljani",
+    "place_ref": "",
+    "route_id": 3,
+    "route_name": "Umoljani to Lukomir"
+   }
+  },
+  {
+   "id": "9",
+   "kind": "spot",
+   "op": "upsert",
+   "record": {
+    "created_at": "2026-12-01T21:56:02.789Z",
+    "ele": 1520,
+    "id": 9,
+    "kind": "viewpoint",
+    "lat": 43.649,
+    "lng": 18.206,
+    "name": "Rakitnica canyon edge",
+    "place_ref": "",
+    "route_id": 3,
+    "route_name": "Umoljani to Lukomir"
+   }
+  },
+  {
+   "id": "10",
+   "kind": "spot",
+   "op": "upsert",
+   "record": {
+    "created_at": "2026-12-01T21:56:02.790Z",
+    "ele": 1470,
+    "id": 10,
+    "kind": "hut",
+    "lat": 43.645,
+    "lng": 18.199,
+    "name": "Lukomir",
+    "place_ref": "",
+    "route_id": 3,
+    "route_name": "Umoljani to Lukomir"
+   }
+  },
+  {
+   "id": "11",
+   "kind": "spot",
+   "op": "upsert",
+   "record": {
+    "created_at": "2026-12-01T21:56:02.790Z",
+    "ele": 1470,
+    "id": 11,
+    "kind": "water",
+    "lat": 43.645,
+    "lng": 18.199,
+    "name": "Well in Lukomir",
+    "place_ref": "",
+    "route_id": 3,
+    "route_name": "Umoljani to Lukomir"
+   }
+  },
+  {
+   "id": "12",
+   "kind": "spot",
+   "op": "upsert",
+   "record": {
+    "created_at": "2026-12-01T21:56:02.791Z",
+    "ele": 1020,
+    "id": 12,
+    "kind": "hut",
+    "lat": 43.936,
+    "lng": 18.451,
+    "name": "Skakavac mountain hut",
+    "place_ref": "",
+    "route_id": 4,
+    "route_name": "Skakavac waterfall"
+   }
+  },
+  {
+   "id": "13",
+   "kind": "spot",
+   "op": "upsert",
+   "record": {
+    "created_at": "2026-12-01T21:56:02.791Z",
+    "ele": 1010,
+    "id": 13,
+    "kind": "viewpoint",
+    "lat": 43.949,
+    "lng": 18.438,
+    "name": "The falls",
+    "place_ref": "",
+    "route_id": 4,
+    "route_name": "Skakavac waterfall"
+   }
+  },
+  {
+   "id": "14",
+   "kind": "spot",
+   "op": "upsert",
+   "record": {
+    "created_at": "2026-12-01T21:56:02.791Z",
+    "ele": 1010,
+    "id": 14,
+    "kind": "danger",
+    "lat": 43.949,
+    "lng": 18.438,
+    "name": "Wet rocks",
+    "place_ref": "",
+    "route_id": 4,
+    "route_name": "Skakavac waterfall"
+   }
+  },
+  {
+   "id": "15",
+   "kind": "spot",
+   "op": "upsert",
+   "record": {
+    "created_at": "2026-12-01T21:56:02.794Z",
+    "ele": 500,
+    "id": 15,
+    "kind": "transport",
+    "lat": 43.83,
+    "lng": 18.31,
+    "name": "Ilidža tram",
+    "place_ref": "",
+    "route_id": 5,
+    "route_name": "Ilidža to Vrelo Bosne"
+   }
+  },
+  {
+   "id": "16",
+   "kind": "spot",
+   "op": "upsert",
+   "record": {
+    "created_at": "2026-12-01T21:56:02.794Z",
+    "ele": 505,
+    "id": 16,
+    "kind": "lake",
+    "lat": 43.819,
+    "lng": 18.269,
+    "name": "Vrelo Bosne",
+    "place_ref": "",
+    "route_id": 5,
+    "route_name": "Ilidža to Vrelo Bosne"
+   }
+  },
+  {
+   "id": "17",
+   "kind": "spot",
+   "op": "upsert",
+   "record": {
+    "created_at": "2026-12-01T21:56:02.794Z",
+    "ele": 505,
+    "id": 17,
+    "kind": "food",
+    "lat": 43.819,
+    "lng": 18.269,
+    "name": "Café at the springs",
+    "place_ref": "",
+    "route_id": 5,
+    "route_name": "Ilidža to Vrelo Bosne"
+   }
+  },
+  {
+   "id": "18",
+   "kind": "spot",
+   "op": "upsert",
+   "record": {
+    "created_at": "2026-12-01T21:56:02.797Z",
+    "ele": 1916,
+    "id": 18,
+    "kind": "summit",
+    "lat": 43.719,
+    "lng": 18.588,
+    "name": "Ogorjelica (1916 m)",
+    "place_ref": "",
+    "route_id": 6,
+    "route_name": "Jahorina: Ogorjelica"
+   }
+  },
+  {
+   "id": "19",
+   "kind": "spot",
+   "op": "upsert",
+   "record": {
+    "created_at": "2026-12-01T21:56:02.797Z",
+    "ele": 1560,
+    "id": 19,
+    "kind": "hut",
+    "lat": 43.733,
+    "lng": 18.566,
+    "name": "Hotel Rajska vrata",
+    "place_ref": "",
+    "route_id": 6,
+    "route_name": "Jahorina: Ogorjelica"
+   }
+  },
+  {
+   "id": "20",
+   "kind": "spot",
+   "op": "upsert",
+   "record": {
+    "created_at": "2026-12-01T21:56:02.816Z",
+    "ele": 505,
+    "id": 20,
+    "kind": "water",
+    "lat": 43.819,
+    "lng": 18.269,
+    "name": "Fountain at Vrelo Bosne",
+    "place_ref": "",
+    "route_id": 7,
+    "route_name": "Sarajevo – Vrelo Bosne loop"
+   }
+  },
+  {
+   "id": "21",
+   "kind": "spot",
+   "op": "upsert",
+   "record": {
+    "created_at": "2026-12-01T21:56:02.826Z",
+    "ele": 1250,
+    "id": 21,
+    "kind": "viewpoint",
+    "lat": 43.756,
+    "lng": 18.266,
+    "name": "Olympic ski jumps",
+    "place_ref": "",
+    "route_id": 8,
+    "route_name": "Igman by gravel"
+   }
+  },
+  {
+   "id": "22",
+   "kind": "spot",
+   "op": "upsert",
+   "record": {
+    "created_at": "2026-12-01T21:56:02.827Z",
+    "ele": 1250,
+    "id": 22,
+    "kind": "food",
+    "lat": 43.756,
+    "lng": 18.266,
+    "name": "Veliko polje",
+    "place_ref": "",
+    "route_id": 8,
+    "route_name": "Igman by gravel"
+   }
+  },
+  {
+   "id": "23",
+   "kind": "spot",
+   "op": "upsert",
+   "record": {
+    "created_at": "2026-12-01T21:56:06.444Z",
+    "ele": 1500,
+    "id": 23,
+    "kind": "lake",
+    "lat": 43.612,
+    "lng": 18.388,
+    "name": "Platno lake",
+    "place_ref": "places:12",
+    "route_id": 10,
+    "route_name": "Old ridge path"
+   }
+  },
+  {
+   "id": "1",
+   "kind": "gear",
+   "op": "upsert",
+   "record": {
+    "archived": false,
+    "category": "pack",
+    "consumable": false,
+    "created_at": "2026-12-01T21:56:02.845Z",
+    "id": 1,
+    "inventory_ref": "",
+    "name": "Daypack 24 l",
+    "packs": 2,
+    "weight_g": 890,
+    "worn": false
+   }
+  },
+  {
+   "id": "2",
+   "kind": "gear",
+   "op": "upsert",
+   "record": {
+    "archived": false,
+    "category": "pack",
+    "consumable": false,
+    "created_at": "2026-12-01T21:56:02.845Z",
+    "id": 2,
+    "inventory_ref": "",
+    "name": "Rain cover",
+    "packs": 0,
+    "weight_g": 85,
+    "worn": false
+   }
+  },
+  {
+   "id": "3",
+   "kind": "gear",
+   "op": "upsert",
+   "record": {
+    "archived": false,
+    "category": "footwear",
+    "consumable": false,
+    "created_at": "2026-12-01T21:56:02.845Z",
+    "id": 3,
+    "inventory_ref": "",
+    "name": "Hiking boots",
+    "packs": 2,
+    "weight_g": 1240,
+    "worn": true
+   }
+  },
+  {
+   "id": "4",
+   "kind": "gear",
+   "op": "upsert",
+   "record": {
+    "archived": false,
+    "category": "footwear",
+    "consumable": false,
+    "created_at": "2026-12-01T21:56:02.845Z",
+    "id": 4,
+    "inventory_ref": "",
+    "name": "Trail runners",
+    "packs": 0,
+    "weight_g": 620,
+    "worn": true
+   }
+  },
+  {
+   "id": "5",
+   "kind": "gear",
+   "op": "upsert",
+   "record": {
+    "archived": false,
+    "category": "footwear",
+    "consumable": false,
+    "created_at": "2026-12-01T21:56:02.845Z",
+    "id": 5,
+    "inventory_ref": "",
+    "name": "Merino socks",
+    "packs": 2,
+    "weight_g": 70,
+    "worn": true
+   }
+  },
+  {
+   "id": "6",
+   "kind": "gear",
+   "op": "upsert",
+   "record": {
+    "archived": false,
+    "category": "clothing",
+    "consumable": false,
+    "created_at": "2026-12-01T21:56:02.846Z",
+    "id": 6,
+    "inventory_ref": "",
+    "name": "Rain jacket",
+    "packs": 3,
+    "weight_g": 310,
+    "worn": false
+   }
+  },
+  {
+   "id": "7",
+   "kind": "gear",
+   "op": "upsert",
+   "record": {
+    "archived": false,
+    "category": "clothing",
+    "consumable": false,
+    "created_at": "2026-12-01T21:56:02.846Z",
+    "id": 7,
+    "inventory_ref": "",
+    "name": "Fleece mid-layer",
+    "packs": 2,
+    "weight_g": 380,
+    "worn": false
+   }
+  },
+  {
+   "id": "8",
+   "kind": "gear",
+   "op": "upsert",
+   "record": {
+    "archived": false,
+    "category": "clothing",
+    "consumable": false,
+    "created_at": "2026-12-01T21:56:02.846Z",
+    "id": 8,
+    "inventory_ref": "",
+    "name": "Down jacket",
+    "packs": 1,
+    "weight_g": 290,
+    "worn": false
+   }
+  },
+  {
+   "id": "9",
+   "kind": "gear",
+   "op": "upsert",
+   "record": {
+    "archived": false,
+    "category": "clothing",
+    "consumable": false,
+    "created_at": "2026-12-01T21:56:02.846Z",
+    "id": 9,
+    "inventory_ref": "",
+    "name": "Sun hat",
+    "packs": 1,
+    "weight_g": 70,
+    "worn": true
+   }
+  },
+  {
+   "id": "10",
+   "kind": "gear",
+   "op": "upsert",
+   "record": {
+    "archived": false,
+    "category": "clothing",
+    "consumable": false,
+    "created_at": "2026-12-01T21:56:02.846Z",
+    "id": 10,
+    "inventory_ref": "",
+    "name": "Warm hat and gloves",
+    "packs": 1,
+    "weight_g": 120,
+    "worn": false
+   }
+  },
+  {
+   "id": "11",
+   "kind": "gear",
+   "op": "upsert",
+   "record": {
+    "archived": false,
+    "category": "clothing",
+    "consumable": false,
+    "created_at": "2026-12-01T21:56:02.846Z",
+    "id": 11,
+    "inventory_ref": "",
+    "name": "Hiking trousers",
+    "packs": 1,
+    "weight_g": 360,
+    "worn": true
+   }
+  },
+  {
+   "id": "12",
+   "kind": "gear",
+   "op": "upsert",
+   "record": {
+    "archived": false,
+    "category": "water",
+    "consumable": false,
+    "created_at": "2026-12-01T21:56:02.846Z",
+    "id": 12,
+    "inventory_ref": "",
+    "name": "Water bottle 1 l",
+    "packs": 2,
+    "weight_g": 160,
+    "worn": false
+   }
+  },
+  {
+   "id": "13",
+   "kind": "gear",
+   "op": "upsert",
+   "record": {
+    "archived": false,
+    "category": "water",
+    "consumable": true,
+    "created_at": "2026-12-01T21:56:02.846Z",
+    "id": 13,
+    "inventory_ref": "",
+    "name": "Water (1.5 l)",
+    "packs": 1,
+    "weight_g": 1500,
+    "worn": false
+   }
+  },
+  {
+   "id": "14",
+   "kind": "gear",
+   "op": "upsert",
+   "record": {
+    "archived": false,
+    "category": "water",
+    "consumable": false,
+    "created_at": "2026-12-01T21:56:02.846Z",
+    "id": 14,
+    "inventory_ref": "",
+    "name": "Water filter",
+    "packs": 0,
+    "weight_g": 85,
+    "worn": false
+   }
+  },
+  {
+   "id": "15",
+   "kind": "gear",
+   "op": "upsert",
+   "record": {
+    "archived": false,
+    "category": "food",
+    "consumable": true,
+    "created_at": "2026-12-01T21:56:02.846Z",
+    "id": 15,
+    "inventory_ref": "",
+    "name": "Sandwiches",
+    "packs": 1,
+    "weight_g": 350,
+    "worn": false
+   }
+  },
+  {
+   "id": "16",
+   "kind": "gear",
+   "op": "upsert",
+   "record": {
+    "archived": false,
+    "category": "food",
+    "consumable": true,
+    "created_at": "2026-12-01T21:56:02.846Z",
+    "id": 16,
+    "inventory_ref": "",
+    "name": "Snack bars",
+    "packs": 3,
+    "weight_g": 180,
+    "worn": false
+   }
+  },
+  {
+   "id": "17",
+   "kind": "gear",
+   "op": "upsert",
+   "record": {
+    "archived": false,
+    "category": "cook",
+    "consumable": false,
+    "created_at": "2026-12-01T21:56:02.846Z",
+    "id": 17,
+    "inventory_ref": "",
+    "name": "Thermos with tea",
+    "packs": 1,
+    "weight_g": 520,
+    "worn": false
+   }
+  },
+  {
+   "id": "18",
+   "kind": "gear",
+   "op": "upsert",
+   "record": {
+    "archived": false,
+    "category": "navigation",
+    "consumable": false,
+    "created_at": "2026-12-01T21:56:02.847Z",
+    "id": 18,
+    "inventory_ref": "",
+    "name": "Paper map",
+    "packs": 1,
+    "weight_g": 90,
+    "worn": false
+   }
+  },
+  {
+   "id": "19",
+   "kind": "gear",
+   "op": "upsert",
+   "record": {
+    "archived": false,
+    "category": "navigation",
+    "consumable": false,
+    "created_at": "2026-12-01T21:56:02.847Z",
+    "id": 19,
+    "inventory_ref": "",
+    "name": "Compass",
+    "packs": 0,
+    "weight_g": 40,
+    "worn": false
+   }
+  },
+  {
+   "id": "20",
+   "kind": "gear",
+   "op": "upsert",
+   "record": {
+    "archived": false,
+    "category": "safety",
+    "consumable": false,
+    "created_at": "2026-12-01T21:56:02.847Z",
+    "id": 20,
+    "inventory_ref": "",
+    "name": "Head torch",
+    "packs": 2,
+    "weight_g": 75,
+    "worn": false
+   }
+  },
+  {
+   "id": "21",
+   "kind": "gear",
+   "op": "upsert",
+   "record": {
+    "archived": false,
+    "category": "safety",
+    "consumable": false,
+    "created_at": "2026-12-01T21:56:02.847Z",
+    "id": 21,
+    "inventory_ref": "",
+    "name": "Emergency blanket",
+    "packs": 1,
+    "weight_g": 60,
+    "worn": false
+   }
+  },
+  {
+   "id": "22",
+   "kind": "gear",
+   "op": "upsert",
+   "record": {
+    "archived": false,
+    "category": "safety",
+    "consumable": false,
+    "created_at": "2026-12-01T21:56:02.847Z",
+    "id": 22,
+    "inventory_ref": "",
+    "name": "Whistle",
+    "packs": 1,
+    "weight_g": 10,
+    "worn": false
+   }
+  },
+  {
+   "id": "23",
+   "kind": "gear",
+   "op": "upsert",
+   "record": {
+    "archived": false,
+    "category": "safety",
+    "consumable": false,
+    "created_at": "2026-12-01T21:56:02.847Z",
+    "id": 23,
+    "inventory_ref": "",
+    "name": "Knife",
+    "packs": 0,
+    "weight_g": 85,
+    "worn": false
+   }
+  },
+  {
+   "id": "24",
+   "kind": "gear",
+   "op": "upsert",
+   "record": {
+    "archived": false,
+    "category": "first_aid",
+    "consumable": false,
+    "created_at": "2026-12-01T21:56:02.847Z",
+    "id": 24,
+    "inventory_ref": "",
+    "name": "First-aid kit",
+    "packs": 2,
+    "weight_g": 230,
+    "worn": false
+   }
+  },
+  {
+   "id": "25",
+   "kind": "gear",
+   "op": "upsert",
+   "record": {
+    "archived": false,
+    "category": "first_aid",
+    "consumable": false,
+    "created_at": "2026-12-01T21:56:02.847Z",
+    "id": 25,
+    "inventory_ref": "",
+    "name": "Blister plasters",
+    "packs": 0,
+    "weight_g": 20,
+    "worn": false
+   }
+  },
+  {
+   "id": "26",
+   "kind": "gear",
+   "op": "upsert",
+   "record": {
+    "archived": false,
+    "category": "electronics",
+    "consumable": false,
+    "created_at": "2026-12-01T21:56:02.847Z",
+    "id": 26,
+    "inventory_ref": "",
+    "name": "Phone",
+    "packs": 3,
+    "weight_g": 200,
+    "worn": true
+   }
+  },
+  {
+   "id": "27",
+   "kind": "gear",
+   "op": "upsert",
+   "record": {
+    "archived": false,
+    "category": "electronics",
+    "consumable": false,
+    "created_at": "2026-12-01T21:56:02.847Z",
+    "id": 27,
+    "inventory_ref": "",
+    "name": "Power bank",
+    "packs": 2,
+    "weight_g": 190,
+    "worn": false
+   }
+  },
+  {
+   "id": "28",
+   "kind": "gear",
+   "op": "upsert",
+   "record": {
+    "archived": false,
+    "category": "clothing",
+    "consumable": false,
+    "created_at": "2026-12-01T21:56:02.847Z",
+    "id": 28,
+    "inventory_ref": "",
+    "name": "Sunglasses",
+    "packs": 2,
+    "weight_g": 30,
+    "worn": true
+   }
+  },
+  {
+   "id": "29",
+   "kind": "gear",
+   "op": "upsert",
+   "record": {
+    "archived": false,
+    "category": "first_aid",
+    "consumable": true,
+    "created_at": "2026-12-01T21:56:02.847Z",
+    "id": 29,
+    "inventory_ref": "",
+    "name": "Sun cream",
+    "packs": 1,
+    "weight_g": 60,
+    "worn": false
+   }
+  },
+  {
+   "id": "30",
+   "kind": "gear",
+   "op": "upsert",
+   "record": {
+    "archived": false,
+    "category": "other",
+    "consumable": false,
+    "created_at": "2026-12-01T21:56:02.848Z",
+    "id": 30,
+    "inventory_ref": "",
+    "name": "Trekking poles",
+    "packs": 1,
+    "weight_g": 480,
+    "worn": false
+   }
+  },
+  {
+   "id": "31",
+   "kind": "gear",
+   "op": "upsert",
+   "record": {
+    "archived": false,
+    "category": "snow",
+    "consumable": false,
+    "created_at": "2026-12-01T21:56:02.848Z",
+    "id": 31,
+    "inventory_ref": "",
+    "name": "Microspikes",
+    "packs": 1,
+    "weight_g": 390,
+    "worn": false
+   }
+  },
+  {
+   "id": "32",
+   "kind": "gear",
+   "op": "upsert",
+   "record": {
+    "archived": false,
+    "category": "bike",
+    "consumable": false,
+    "created_at": "2026-12-01T21:56:02.848Z",
+    "id": 32,
+    "inventory_ref": "",
+    "name": "Bike helmet",
+    "packs": 1,
+    "weight_g": 280,
+    "worn": true
+   }
+  },
+  {
+   "id": "33",
+   "kind": "gear",
+   "op": "upsert",
+   "record": {
+    "archived": false,
+    "category": "bike",
+    "consumable": false,
+    "created_at": "2026-12-01T21:56:02.848Z",
+    "id": 33,
+    "inventory_ref": "",
+    "name": "Spare tube and pump",
+    "packs": 1,
+    "weight_g": 240,
+    "worn": false
+   }
+  },
+  {
+   "id": "34",
+   "kind": "gear",
+   "op": "upsert",
+   "record": {
+    "archived": false,
+    "category": "bike",
+    "consumable": false,
+    "created_at": "2026-12-01T21:56:02.848Z",
+    "id": 34,
+    "inventory_ref": "",
+    "name": "Bike lights",
+    "packs": 1,
+    "weight_g": 150,
+    "worn": false
+   }
+  },
+  {
+   "id": "35",
+   "kind": "gear",
+   "op": "upsert",
+   "record": {
+    "archived": false,
+    "category": "shelter",
+    "consumable": false,
+    "created_at": "2026-12-01T21:56:06.444Z",
+    "id": 35,
+    "inventory_ref": "inventory:9",
+    "name": "Tent",
+    "packs": 0,
+    "weight_g": 1400,
+    "worn": false
+   }
+  }
+ ],
+ "complete": true,
+ "cursor": "",
+ "filtered": true,
+ "format": "pocket-records/1",
+ "full": true,
+ "meta": {
+  "app": "pocket-trails",
+  "count": 96,
+  "cut": 0,
+  "distance_unit": "m",
+  "fields": {
+   "gear": [
+    "id",
+    "name",
+    "category",
+    "weight_g",
+    "worn",
+    "consumable",
+    "archived",
+    "inventory_ref",
+    "packs",
+    "created_at"
+   ],
+   "outing": [
+    "id",
+    "route_id",
+    "route_name",
+    "title",
+    "activity",
+    "date",
+    "start_time",
+    "status",
+    "rating",
+    "distance_m",
+    "gain_m",
+    "minutes",
+    "start_lat",
+    "start_lng",
+    "people[].name",
+    "people[].email",
+    "trip_ref",
+    "trip_name",
+    "cal_ref",
+    "health_ref",
+    "note_ref",
+    "created_at",
+    "updated_at"
+   ],
+   "route": [
+    "id",
+    "name",
+    "activity",
+    "level",
+    "region",
+    "tags[]",
+    "distance_m",
+    "gain_m",
+    "loss_m",
+    "min_ele",
+    "max_ele",
+    "minutes",
+    "loop",
+    "start_name",
+    "start_lat",
+    "start_lng",
+    "end_lat",
+    "end_lng",
+    "favourite",
+    "archived",
+    "outings_done",
+    "last_done",
+    "created_at",
+    "updated_at"
+   ],
+   "spot": [
+    "id",
+    "route_id",
+    "route_name",
+    "kind",
+    "name",
+    "lat",
+    "lng",
+    "ele",
+    "place_ref",
+    "created_at"
+   ]
+  },
+  "height_unit": "m",
+  "schema_version": "1",
+  "version": "dev"
+ },
+ "more": false,
+ "reset": false
+}
