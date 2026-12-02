@@ -219,6 +219,18 @@ func Register(a *Analysis) {
 	if a.Optional == nil {
 		a.Optional = []string{}
 	}
+	if a.Columns == nil {
+		a.Columns = []Column{}
+	}
+	if a.Tiles == nil {
+		a.Tiles = []Tile{}
+	}
+	if a.Charts == nil {
+		a.Charts = []Chart{}
+	}
+	if a.Sections == nil {
+		a.Sections = []Section{}
+	}
 	for i := range a.Steps {
 		if a.Steps[i].Layer == "" {
 			a.Steps[i].Layer = "output"
