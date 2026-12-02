@@ -219,3 +219,25 @@ func TestHomelabAdmin(t *testing.T) {
 		t.Fatal("core is still allowed")
 	}
 }
+
+// A round while every link is still off must not wait 20 hours: once an
+// admin switches a link on, the next hourly round pulls.
+func TestHomelabRoundAfterSwitchOn(t *testing.T) {
+	h := newHarness(t)
+	own := "own@x.test"
+	h.person(own)
+	ctx := context.Background()
+	h.s.adminRound(ctx)
+	if h.core.homelabN != 0 {
+		t.Fatal("pulled with the link off")
+	}
+	h.core.setAdmin(own, "core", true)
+	h.s.adminRound(ctx)
+	if h.core.homelabN != 1 {
+		t.Fatalf("the round after switching on did not pull: %d", h.core.homelabN)
+	}
+	h.s.adminRound(ctx) // within 20 hours of a real pull: nothing
+	if h.core.homelabN != 1 {
+		t.Fatalf("pulled again too soon: %d", h.core.homelabN)
+	}
+}

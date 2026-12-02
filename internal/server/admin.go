@@ -285,7 +285,6 @@ func (s *Server) adminRound(ctx context.Context) {
 			admins = append(admins, u)
 		}
 	}
-	s.adminSt.last = time.Now()
 	puller := map[string]*store.User{}
 	unknown := map[string]bool{}
 	for _, src := range admin.Sources {
@@ -319,7 +318,9 @@ func (s *Server) adminRound(ctx context.Context) {
 	}
 	if len(puller) == 0 {
 		_ = s.adminCostsRefresh(ctx)
+		return // nothing allowed yet: ask again next hour, not in 20
 	}
+	s.adminSt.last = time.Now()
 }
 
 // ---- the analyses ----
