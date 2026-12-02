@@ -114,6 +114,7 @@ type modelInput struct {
 	tombs map[string][]string
 	meta  map[string]lake.Meta
 	pc    map[int64]int64
+	wide  map[string]string // the wider analyses' settings
 	fp    string
 }
 
@@ -153,6 +154,13 @@ func (s *Server) gather(ctx context.Context, u *store.User) (*modelInput, []sour
 	in.pc = pc
 	b, _ := json.Marshal(pc)
 	parts = append(parts, "pc:"+string(b))
+	ws, err := s.store.WideSettings(ctx, u.ID)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	in.wide = ws
+	b, _ = json.Marshal(ws)
+	parts = append(parts, "wide:"+string(b))
 	h := sha256.Sum256([]byte(strings.Join(parts, "|")))
 	in.fp = hex.EncodeToString(h[:12])
 	return in, stamps, block, nil
@@ -233,6 +241,9 @@ func (s *Server) buildModels(ctx context.Context, u *store.User, in *modelInput)
 	}
 	if m, ok := in.meta["money"]; ok {
 		meta["money.home_currency"] = m.HomeCurrency
+	}
+	for k, v := range in.wide {
+		meta["wide."+k] = v
 	}
 	id, err := s.store.StartModelRun(ctx, u.ID, in.fp)
 	if err != nil {

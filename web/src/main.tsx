@@ -28,6 +28,8 @@ import AIView from './pages/AIView'
 import Notebooks from './pages/Notebooks'
 import Notebook from './pages/Notebook'
 import Weekly from './pages/Weekly'
+import Analyses from './pages/Analyses'
+import Analysis from './pages/Analysis'
 
 function Gate({ children }: { children: React.ReactNode }) {
   const { status, user } = useApp()
@@ -62,6 +64,8 @@ function App() {
         <Route path="/notebooks" element={<Notebooks />} />
         <Route path="/notebooks/:id" element={<Notebook />} />
         <Route path="/weekly" element={<Weekly />} />
+        <Route path="/analyses" element={<Analyses />} />
+        <Route path="/analyses/:id" element={<Analysis />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

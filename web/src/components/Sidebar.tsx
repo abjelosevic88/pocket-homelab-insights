@@ -16,6 +16,7 @@ export function Sidebar({ onNavigate, counts, onPull }: { onNavigate: () => void
     { to: '/cash-flow', label: 'Cash flow', icon: 'trending-up' },
     { to: '/spending', label: 'Unusual spending', icon: 'zap' },
     { to: '/views', label: 'All views', icon: 'grid' },
+    { to: '/analyses', label: 'Analyses', icon: 'chart' },
     { to: '/timeline', label: 'Timeline', icon: 'activity' },
     { to: '/notebooks', label: 'Notebooks', icon: 'code' },
     { to: '/review', label: 'Review', icon: 'review', count: counts?.pending ? String(counts.pending) : undefined },
