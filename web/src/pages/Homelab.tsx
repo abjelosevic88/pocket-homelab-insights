@@ -23,7 +23,7 @@ type UpResp = { available: boolean; missing?: string; cost_missing?: string; hid
 
 const VERDICT: Record<string, { label: string; cls: string }> = {
   worse: { label: 'Worse', cls: 'danger' }, better: { label: 'Better', cls: 'ok' }, same: { label: 'Same', cls: '' },
-  too_early: { label: 'Too early', cls: '' }, no_signals: { label: 'No signals', cls: '' },
+  too_early: { label: 'Too early', cls: '' }, no_signals: { label: 'No signals', cls: '' }, new_app: { label: 'New app', cls: '' },
 }
 const n = (v: number) => (Math.round(v * 10) / 10).toLocaleString()
 
@@ -95,7 +95,7 @@ function Scorecard({ r }: { r: ScoreResp }) {
       {s.releases.length > 0 && (
         <div className="table-wrap">
           <table className="table compact">
-            <thead><tr><th>Release</th><th>Verdict</th><th className="num">Errors / day</th><th className="num">New issues</th><th className="num">Alerts / day</th><th className="num">Down min / day</th><th>Why</th></tr></thead>
+            <thead><tr><th>Release</th><th>Verdict</th><th className="num">Errors / day</th><th className="num">New issues</th><th className="num" title="Shown, not judged: counted for the app that sent them">Alerts sent / day</th><th className="num">Down min / day</th><th>Why</th></tr></thead>
             <tbody>
               {s.releases.map(x => (
                 <tr key={x.app + x.day}>
@@ -136,7 +136,7 @@ function Upkeep({ r }: { r: UpResp }) {
       ) : <div className="callout"><Icon name="info" size={15} /><span>{r.cost_missing}</span></div>}
       <div className="table-wrap">
         <table className="table compact">
-          <thead><tr><th>App</th><th className="num">Sign-ins</th><th className="num">People</th><th className="num">Calls in</th><th className="num">Errors</th><th className="num">Issues</th><th className="num">Alerts</th><th className="num">Down min</th><th className="num">Backups</th><th className="num">Releases</th><th></th></tr></thead>
+          <thead><tr><th>App</th><th className="num">Sign-ins</th><th className="num">People</th><th className="num">Calls in</th><th className="num">Errors</th><th className="num">Issues</th><th className="num" title="Alerts this app sent (often notices to you or about other apps; not counted as its upkeep)">Alerts sent</th><th className="num">Down min</th><th className="num">Backups</th><th className="num">Releases</th><th></th></tr></thead>
           <tbody>
             {rows.map(a => <UpRow key={a.app} a={a} />)}
             {(u.box.errors > 0 || u.box.backup_runs > 0 || u.box.alerts > 0) && <UpRow a={u.box} />}

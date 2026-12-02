@@ -165,8 +165,9 @@ type Unmatched struct {
 
 // ScorecardRule says in words how a verdict is reached.
 const ScorecardRule = "Each release is compared with the days before it (up to 7, never past the app's previous release) and the days from it on (up to 7, never past the next). " +
-	"Worse: errors per day at least doubled and up by 2 or more, or new issues appeared where there were none, or downtime rose by 5 minutes a day or more, or alerts per day rose by 1 or more. " +
-	"Better: the same the other way round, with nothing worse. Too early: less than a full day since. No signals: no source had anything about that app in either window."
+	"Worse: errors per day at least doubled and up by 2 or more, or new issues appeared where there were none, or downtime rose by 5 minutes a day or more. " +
+	"Better: the same the other way round, with nothing worse. Too early: less than a full day since. No signals: no source had anything about that app in either window. " +
+	"New app: its first version, with nothing before it to compare. Alerts are shown but not judged: an alert is counted for the app that sent it, which is often a notice to you or about another app, not a fault of its own."
 
 func day(t time.Time) string { return t.UTC().Format("2006-01-02") }
 
@@ -287,13 +288,6 @@ func judge(b, a Window) (string, []string) {
 	case bd-ad >= 5:
 		better = append(better, fmtRate("minutes down", bd, ad))
 	}
-	ba, aa := perDay(b.Alerts, b.Days), perDay(a.Alerts, a.Days)
-	switch {
-	case aa-ba >= 1:
-		worse = append(worse, fmtRate("alerts", ba, aa))
-	case ba-aa >= 1:
-		better = append(better, fmtRate("alerts", ba, aa))
-	}
 	if len(worse) > 0 {
 		return "worse", worse
 	}
@@ -398,6 +392,9 @@ func ComputeScorecard(d *Data, from string, now time.Time, window int) *Scorecar
 			g.After = ix.window(k.app, k.day, aTo)
 		}
 		g.Verdict, g.Why = judge(g.Before, g.After)
+		if g.From == "" && g.Verdict != "too_early" {
+			g.Verdict, g.Why = "new_app", []string{"its first version: nothing before it to compare"}
+		}
 		sc.Counts[g.Verdict]++
 		sc.Releases = append(sc.Releases, *g)
 	}
@@ -440,7 +437,7 @@ type AppUpkeep struct {
 	BackupSeconds float64 `json:"backup_seconds"`
 	Releases      int     `json:"releases"`
 	// derived
-	Incidents float64 `json:"incidents"` // new issues + alerts + failed backups + outages
+	Incidents float64 `json:"incidents"` // new and returning issues + failed backups + outages (alerts are the sender's, not counted)
 	Outages   int     `json:"outages"`
 	CostShare *int64  `json:"cost_share,omitempty"` // minor units, an even split of the shared cost
 	Flag      string  `json:"flag"`                 // unused | noisy | ""
@@ -608,12 +605,12 @@ func ComputeUpkeep(d *Data, costs []Cost, from, to string) *Upkeep {
 		up.Cost.Note = "Split evenly over the apps Core lists: Pocket cannot measure each app's share of the box. The per sign-in figure divides the whole cost by every app's sign-ins."
 	}
 	for _, a := range apps {
-		a.Incidents = a.NewIssues + a.Alerts + a.BackupFailed + float64(a.Outages)
+		a.Incidents = a.NewIssues + a.BackupFailed + float64(a.Outages)
 		use := a.Sessions + a.LinkCalls
 		switch {
 		case up.HaveUse && use == 0 && a.EventsOut == 0 && a.App != "core":
 			a.Flag, a.FlagWhy = "unused", "no sign-ins, no calls from other apps and no events in the period"
-			if a.Incidents > 0 || a.Errors > 0 {
+			if a.Incidents > 0 {
 				a.FlagWhy += ", but it still needed looking after"
 			}
 		case up.HaveUse && a.Incidents >= 3 && a.Incidents > use/10:
@@ -621,7 +618,7 @@ func ComputeUpkeep(d *Data, costs []Cost, from, to string) *Upkeep {
 		}
 		up.Apps = append(up.Apps, *a)
 	}
-	up.Box.Incidents = up.Box.NewIssues + up.Box.Alerts + up.Box.BackupFailed + float64(up.Box.Outages)
+	up.Box.Incidents = up.Box.NewIssues + up.Box.BackupFailed + float64(up.Box.Outages)
 	sort.Slice(up.Apps, func(i, j int) bool {
 		fi, fj := flagRank(up.Apps[i].Flag), flagRank(up.Apps[j].Flag)
 		if fi != fj {
