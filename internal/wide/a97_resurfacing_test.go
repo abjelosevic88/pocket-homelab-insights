@@ -27,7 +27,7 @@ func TestResurfacingWaits(t *testing.T) {
 		Apps: map[string]measure.AppFact{"notes": {App: "notes", Name: "Pocket Notes", Readable: true}},
 		Rows: map[string]int64{"an_resurfacing": 3, "notes_notes": 100},
 	})
-	if rd.State != "not_ready" || !strings.Contains(rd.Missing, "notes_shown_again") {
+	if rd.State != "not_ready" || !strings.Contains(rd.Missing, "does not yet send which notes it showed") {
 		t.Fatalf("%+v", rd)
 	}
 }

@@ -10,7 +10,7 @@ import (
 )
 
 // byKey indexes a yearbook's rows by "year/key".
-func byKey(rows []map[string]any) map[string]map[string]any {
+func yearByKey(rows []map[string]any) map[string]map[string]any {
 	out := map[string]map[string]any{}
 	for _, r := range rows {
 		out[wide.Str(r["section"])+"/"+wide.Str(r["key"])] = r
@@ -21,7 +21,7 @@ func byKey(rows []map[string]any) map[string]map[string]any {
 // The apps' fixtures give a yearbook for their year, marked so far.
 func TestYearbookFixture(t *testing.T) {
 	_, conn := fixtureRun(t, map[string]string{"money.home_currency": "EUR"})
-	got := byKey(rowsOf(t, conn, `SELECT * FROM an_yearbook`))
+	got := yearByKey(rowsOf(t, conn, `SELECT * FROM an_yearbook`))
 	for _, k := range []string{"2026/covers", "2026/books", "2026/notes", "2026/photos", "2026/places", "2026/artist"} {
 		if got[k] == nil {
 			t.Errorf("no %s in %v", k, got)
@@ -67,7 +67,7 @@ func TestYearbookRules(t *testing.T) {
   ('tx:4', '2025-03-06', 'transfer', '/transactions/4', 9900, 9900, 'EUR', 'Me', 'a transfer'),
   ('tx:5', '2031-01-01', 'expense', '/transactions/5', 700, 700, 'EUR', 'Later', '')
 ) v(record_id, date, kind, path, amount, amount_home, currency, payee, left_out)`)
-	got := byKey(rerun(t, conn, "yearbook"))
+	got := yearByKey(rerun(t, conn, "yearbook"))
 	books := got["2025/books"]
 	if books == nil || wide.I(books["value"]) != 2 || books["shown"] != "2" || books["title"] != "Books finished" || books["detail"] != "2 read" {
 		t.Fatalf("books: %v", books)
@@ -104,7 +104,7 @@ func TestYearbookTiers(t *testing.T) {
 	}
 	_, conn := fixtureRun(t, nil)
 	n := rowsOf(t, conn, `SELECT count(*) AS n FROM health_workouts WHERE coalesce(date, '') <> ''`)
-	rows := byKey(rowsOf(t, conn, `SELECT * FROM an_yearbook_health`))
+	rows := yearByKey(rowsOf(t, conn, `SELECT * FROM an_yearbook_health`))
 	if wide.I(n[0]["n"]) > 0 {
 		found := false
 		for k, r := range rows {
