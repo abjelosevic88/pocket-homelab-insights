@@ -111,6 +111,7 @@ type Unusual struct {
 	Floor      int64      `json:"floor"`
 	TooEarly   int        `json:"too_early"` // expenses in the range with too little history before them
 	Regular    int        `json:"regular"`   // expenses not flagged because they are regular payments
+	Skipped    int        `json:"skipped"`   // expenses not judged because the person said their category or payee is never unusual
 	Context    struct {
 		Calendar bool `json:"calendar"`
 		Places   bool `json:"places"`
@@ -119,9 +120,43 @@ type Unusual struct {
 	} `json:"context"`
 }
 
+// Skip is what the person said is never unusual: whole categories (a
+// catch-all, business costs, taxes) and payees (rent to a landlord, money to
+// a family member). Compared without case and surrounding spaces.
+type Skip struct {
+	Categories []string
+	Payees     []string
+}
+
+func hasFold(list []string, v string) bool {
+	v = strings.TrimSpace(v)
+	if v == "" {
+		return false
+	}
+	for _, x := range list {
+		if strings.EqualFold(strings.TrimSpace(x), v) {
+			return true
+		}
+	}
+	return false
+}
+
+// Category says whether a category (top-level or full) is never judged.
+func (s Skip) Category(top, full string) bool {
+	return hasFold(s.Categories, top) || hasFold(s.Categories, full)
+}
+
+// Payee says whether a payee (or, with none, the description) is never judged.
+func (s Skip) Payee(label string) bool { return hasFold(s.Payees, label) }
+
 // Find runs the rules over the range [from, to] ("" = open). days is the
-// day_context by date; now is today.
-func Find(c Counted, from, to string, days map[string]DayContext, now time.Time, links Links) Unusual {
+// day_context by date; now is today; skip (at most one) is what the person
+// said is never unusual.
+func Find(c Counted, from, to string, days map[string]DayContext, now time.Time, links Links, skips ...Skip) Unusual {
+	var skip Skip
+	if len(skips) > 0 {
+		skip = skips[0]
+	}
 	u := Unusual{From: from, To: to, Pending: []Pair{}, Decided: []Pair{}, LeftOut: []Line{}, Items: []Item{}, Months: []CatMonth{}}
 	in := func(d string) bool { return d != "" && (from == "" || d >= from) && (to == "" || d <= to) }
 	var exp []Flow
@@ -189,10 +224,15 @@ func Find(c Counted, from, to string, days map[string]DayContext, now time.Time,
 	}
 	// transactions
 	for i, f := range exp {
-		if !in(f.Date) || !judgeable(Month(f.Month)) {
-			if in(f.Date) {
-				u.TooEarly++
-			}
+		if !in(f.Date) {
+			continue
+		}
+		if skip.Category(f.CategoryTop, f.Category) || skip.Payee(f.Label()) {
+			u.Skipped++
+			continue
+		}
+		if !judgeable(Month(f.Month)) {
+			u.TooEarly++
 			continue
 		}
 		day, _ := time.ParseInLocation("2006-01-02", f.Date, time.Local)
@@ -236,16 +276,16 @@ func Find(c Counted, from, to string, days map[string]DayContext, now time.Time,
 				continue
 			}
 			it.Rule, it.Median, it.Spread, it.Threshold, it.Excess = "category", m, s, th, amt-th
-			it.Why = fmt.Sprintf("%s is usually about %s (the median of %d %s expenses in the year before); this is above %s, the median plus %d× the spread (%s).",
-				f.CategoryTop, money(m), len(same), f.CategoryTop, money(th), SpreadTimes, money(s))
+			it.Why = fmt.Sprintf("A payment in %s is usually about %s (the middle of your %d %s payments in the year before). Only payments above %s are flagged.",
+				f.CategoryTop, money(m), len(same), f.CategoryTop, money(th))
 		case len(all) >= RareMin:
 			p := percentile(all, RarePct)
 			if amt < p {
 				continue
 			}
 			it.Rule, it.Threshold, it.Excess = "rare", p, amt-p
-			it.Why = fmt.Sprintf("%s is rare for you (%d %s before this in a year), and this is more than %d%% of all your expenses in the year before (above %s).",
-				f.CategoryTop, len(same), plural(len(same), "expense", "expenses"), RarePct, money(p))
+			it.Why = fmt.Sprintf("You rarely pay for %s (%d %s in the year before), and this is bigger than 9 in 10 of all your payments that year (above %s).",
+				f.CategoryTop, len(same), plural(len(same), "time", "times"), money(p))
 		default:
 			continue
 		}
@@ -285,7 +325,7 @@ func Find(c Counted, from, to string, days map[string]DayContext, now time.Time,
 				w = append(w, tot[cm{p, k.cat}])
 			}
 		}
-		if len(w) < MonthMin || !judgeable(k.m) {
+		if len(w) < MonthMin || !judgeable(k.m) || skip.Category(k.cat, "") {
 			continue
 		}
 		md := median(w)
@@ -297,7 +337,7 @@ func Find(c Counted, from, to string, days map[string]DayContext, now time.Time,
 		if md == 0 {
 			c.Why = fmt.Sprintf("Nothing in %s in the %d months before; %s this month.", k.cat, len(w), money(v))
 		} else {
-			c.Why = fmt.Sprintf("%s this month against a usual %s (the median of the %d months before): %s more.", money(v), money(md), len(w), money(v-md))
+			c.Why = fmt.Sprintf("%s this month, where %s is usual (the middle of the %d months before): %s more.", money(v), money(md), len(w), money(v-md))
 		}
 		u.Months = append(u.Months, c)
 	}

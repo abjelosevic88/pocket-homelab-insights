@@ -560,7 +560,7 @@ func (s *Server) answerSpecial(ctx context.Context, u *store.User, ms *modelStat
 				days[d.Date] = d
 			}
 		}
-		res := spend.Find(c, from, to, days, now, links)
+		res := spend.Find(c, from, to, days, now, links, s.unusualSkip(ctx, u.ID))
 		res.Context.Calendar, res.Context.Places, res.Context.Weather = ms.has("calendar"), ms.has("places"), ms.has("weather")
 		return map[string]any{"currency": cur, "result": res, "range": ai.Range{From: res.From, To: res.To, Text: res.From + " to " + res.To}}, nil
 	}

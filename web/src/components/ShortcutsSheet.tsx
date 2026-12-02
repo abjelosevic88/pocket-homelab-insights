@@ -1,8 +1,8 @@
 import { Modal } from '../pocket-ui/ui'
 
 const GROUPS: { title: string; keys: [string[], string][] }[] = [
-  { title: 'Go to', keys: [[['h'], 'Overview'], [['c'], 'Car costs'], [['p'], 'Project economics'], [['t'], 'Timeline'], [['r'], 'Review'], [['g'], 'Coverage calendar'], [['l'], 'Linked apps'], [[','], 'Settings'], [['/'], 'Search & commands'], [['⌘', 'K'], 'Search & commands']] },
-  { title: 'Do', keys: [[['u'], 'Pull my apps now']] },
+  { title: 'Go to', keys: [[['h'], 'Home'], [['m'], 'Money'], [['w'], 'Work'], [['c'], 'Car'], [['t'], 'Timeline'], [['r'], 'To check'], [['d'], 'Data and sharing'], [['l'], 'Linked apps'], [[','], 'Settings'], [['/'], 'Search & commands'], [['⌘', 'K'], 'Search & commands']] },
+  { title: 'Do', keys: [[['u'], 'Read my apps again now']] },
   { title: 'Window', keys: [[['['], 'Show or hide the sidebar'], [['esc'], 'Close a dialog or menu']] },
   { title: 'Help', keys: [[['?'], 'This sheet']] },
 ]

@@ -56,7 +56,7 @@ export default function Weekly() {
       <div className="home-head">
         <span className="tile-ico lg"><Icon name="note" size={18} /></span>
         <div className="grow">
-          <h2 className="home-title">Weekly review</h2>
+          <h2 className="home-title">Weekly note</h2>
           <p className="muted">A short note in Pocket Notes once a week: spending, car costs, work and your days, counted as the views count them, with what waits for review, what you reviewed and one field worth logging. Off until you approve where it goes, when, and which apps it may read. Pocket Notes is readable by AI in detail, so only Tier A data is written there.</p>
         </div>
         {o && <Switch checked={o.enabled} onChange={toggle} label={o.enabled ? 'On' : 'Off'} />}

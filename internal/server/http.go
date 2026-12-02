@@ -62,6 +62,7 @@ func (s *Server) Router() http.Handler {
 			r.Put("/auth/me", s.handleUpdateMe)
 
 			r.Get("/home", s.handleHome)
+			r.Get("/summary", s.handleSummary)
 
 			// the connected apps and their pulls
 			r.Get("/sources", s.handleSources)
@@ -102,6 +103,7 @@ func (s *Server) Router() http.Handler {
 			r.Post("/outputs/flows/send", s.handleFlowsOutputSend)
 			r.Route("/experiments", s.experimentRoutes)
 			r.Get("/views/spending", s.handleSpending)
+			r.Get("/views/money/month", s.handleMoneyMonth)
 			r.Put("/views/spending/review", s.handleMoneyReview)
 			r.Get("/timeline", s.handleTimeline)
 			r.Get("/readiness", s.handleReadiness)

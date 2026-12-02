@@ -1,130 +1,206 @@
-// Overview: the linked apps and how fresh they are, the car-cost total, notices.
+// Home: how things stand, in sentences. Last month's money and where it
+// went, a few payments worth a look, work and the car. Each part opens the
+// page with the details; what needs the person (possible duplicates) is
+// said once, at the top.
 import { Link } from 'react-router-dom'
 import { api, V1 } from '../lib/api'
-import type { Month, Notice, Readiness, Source, Stamp, WorkMonth } from '../lib/types'
-import { APP_ICON, STATE_TEXT, asOf, hours, money } from '../lib/insights'
-import { ReadinessChip } from '../components/Readiness'
-import { ago, fmtDateTime } from '../lib/format'
+import type { CatLine, CatMonth, Source, Summary, UnusualItem } from '../lib/types'
+import { canOpen, day, hours, money } from '../lib/insights'
+import { fmtDate } from '../lib/format'
 import { Icon } from '../components/icons'
-import { MonthBars } from '../components/MonthBars'
-import { useOnChange } from '../components/Layout'
+import { useOnChange, useShell } from '../components/Layout'
+import { NotUnusualButton } from '../components/NotUnusual'
 import { Loading, useAsync } from '../pocket-ui/ui'
 
-interface HomeData {
-  sources: Source[]
-  car?: { currency: string; confirmed: number; unresolved: number; left_out: number; pending: number; months: Month[]; sources: Stamp[] }
-  projects?: { currency: string; minutes: number; unresolved_minutes: number; invoiced: number; paid: number; outstanding: number; rate: number; left_out: number; pending: number; months: WorkMonth[]; sources: Stamp[] }
-  readiness?: Readiness[]
-  notices: Notice[]
+/** "November" (or "November 2025" when it is not this year). */
+export function monthWord(m: string, today: string): string {
+  const [y, mm] = m.split('-').map(Number)
+  const d = new Date(y, mm - 1, 1)
+  return d.toLocaleDateString(undefined, y === Number(today.slice(0, 4)) ? { month: 'long' } : { month: 'long', year: 'numeric' })
 }
 
 export default function Home() {
-  const { data, error, reload } = useAsync(() => api.get<HomeData>(`${V1}/home`), [])
+  const { data, error, reload } = useAsync(() => api.get<Summary>(`${V1}/summary`), [])
+  const shell = useShell()
   useOnChange(reload)
   if (error) return <div className="callout danger"><Icon name="alert" size={15} /><span>{error}</span></div>
-  if (!data) return <Loading />
-  const demo = data.sources.length > 0 && data.sources.every(s => s.demo)
-  const noneLinked = data.sources.every(s => !s.readable)
+  if (!data || !shell) return <Loading />
+  const sources = shell.sources
+  const readable = sources.filter(s => s.readable)
+  const demo = readable.length > 0 && readable.every(s => s.demo)
+  const nothing = !data.money && !data.work && !data.car
   return (
-    <div className="stack loose">
-      <div className="home-head">
+    <div className="home stack loose">
+      <div className="home-head"><div className="grow">
+        <h2 className="home-title">Home</h2>
+        <p className="muted">Your Pocket apps, read together. Tap anything to see the records behind it.</p>
+      </div></div>
+      {demo && <div className="callout info"><Icon name="info" size={15} /><span>This is <b>invented demo data</b> to try things out. Your own data shows up once you link your apps.</span></div>}
+      {shell.pending > 0 && (
+        <Link to="/review" className="callout warn linkish-block">
+          <Icon name="review" size={15} />
+          <span><b>{shell.pending} {shell.pending === 1 ? 'thing' : 'things'} to check.</b> {shell.pending === 1 ? 'A payment or work session looks' : 'Payments or work sessions look'} like {shell.pending === 1 ? 'it was' : 'they were'} entered twice. Until you decide, {shell.pending === 1 ? 'it is' : 'they are'} not counted.</span>
+          <Icon name="chevron-right" size={15} className="push" />
+        </Link>
+      )}
+      {nothing ? <FirstSteps sources={sources} /> : <>
+        {data.money && <MoneyCard s={data} />}
+        {data.money && <WorthALook s={data} />}
+        {(data.work || data.car) && (
+          <div className="home-pair">
+            {data.work && <WorkCard s={data} />}
+            {data.car && <CarCard s={data} />}
+          </div>
+        )}
+        {!data.work && !data.car && <p className="muted small">Link Pocket Invoicing or Pocket Garage to see your work and your car here too. <Link to="/sources">Linked apps</Link></p>}
+      </>}
+    </div>
+  )
+}
+
+function Diff({ amount, usual, cur, more = 'more', less = 'less' }: { amount: number; usual: number; cur: string; more?: string; less?: string }) {
+  const d = amount - usual
+  if (!usual) return null
+  if (Math.abs(d) < usual * 0.05) return <span className="diff same">about the same as usual</span>
+  return <span className={`diff ${d > 0 ? 'up' : 'down'}`}><Icon name={d > 0 ? 'arrow-up' : 'arrow-down'} size={13} />{money(Math.abs(d), cur, { whole: true })} {d > 0 ? more : less} than usual</span>
+}
+
+function MoneyCard({ s }: { s: Summary }) {
+  const m = s.money!
+  const cur = m.currency
+  const last = m.last
+  const word = monthWord(last.month, s.today)
+  const now = m.now
+  const cats = last.categories.slice(0, 6)
+  const max = Math.max(1, ...cats.map(c => Math.max(c.amount, c.usual)))
+  const rest = last.categories.slice(6).reduce((a, c) => a + c.amount, 0)
+  const dayOfMonth = Number(s.today.slice(8, 10))
+  return (
+    <Link to="/money" className="card home-card">
+      <div className="card-body stack">
+        <div className="home-card-head"><span className="tile-ico"><Icon name="wallet" size={16} /></span><h3>Money in {word}</h3><Icon name="chevron-right" size={17} className="muted push" /></div>
+        {last.count === 0 ? <p>Nothing was logged in Pocket Money in {word}.</p> : <>
+          <p className="home-lead">You spent <b className="tnum">{money(last.spent, cur, { whole: true })}</b>{last.income > 0 && <> and received <b className="tnum">{money(last.income, cur, { whole: true })}</b></>}.</p>
+          {last.usual_months.length > 0
+            ? <p className="home-line"><Diff amount={last.spent} usual={last.usual_spent} cur={cur} more="more spent" less="less spent" /> <span className="muted">A usual month is about {money(last.usual_spent, cur, { whole: true })}.</span></p>
+            : <p className="muted small">After a few complete months, this will say whether that is more or less than usual.</p>}
+          {cats.length > 0 && (
+            <div className="cat-bars" aria-label={`Where the money went in ${word}`}>
+              {cats.map(c => <CatBar key={c.category} c={c} max={max} cur={cur} usualKnown={last.usual_months.length > 0} />)}
+              {rest > 0 && <div className="cat-more muted small">and {money(rest, cur, { whole: true })} in {last.categories.length - 6} more {last.categories.length - 6 === 1 ? 'category' : 'categories'}</div>}
+            </div>
+          )}
+        </>}
+        <p className="home-foot muted small">
+          {monthWord(now.month, s.today)} so far ({dayOfMonth} {dayOfMonth === 1 ? 'day' : 'days'}): {money(now.spent, cur, { whole: true })} spent{now.income ? `, ${money(now.income, cur, { whole: true })} received` : ''}.
+          {m.forecast && <> Expected for the whole month: about {money(m.forecast.expense, cur, { whole: true })} out{m.forecast.income ? ` and ${money(m.forecast.income, cur, { whole: true })} in` : ''}.</>}
+        </p>
+      </div>
+    </Link>
+  )
+}
+
+export function CatBar({ c, max, cur, usualKnown }: { c: CatLine; max: number; cur: string; usualKnown: boolean }) {
+  const high = usualKnown && c.usual > 0 && c.amount > c.usual * 1.5 && c.amount - c.usual > max * 0.05
+  const fresh = usualKnown && c.usual === 0
+  return (
+    <div className="cat-bar">
+      <div className="cat-bar-name ellipsis">{c.category}</div>
+      <div className="cat-bar-track">
+        <div className={`cat-bar-fill ${high ? 'high' : ''}`} style={{ width: `${(c.amount / max) * 100}%` }} />
+        {usualKnown && c.usual > 0 && <div className="cat-bar-usual" style={{ left: `${(c.usual / max) * 100}%` }} title={`Usual: ${money(c.usual, cur, { whole: true })}`} />}
+      </div>
+      <div className="cat-bar-amt tnum">{money(c.amount, cur, { whole: true })}</div>
+      <div className="cat-bar-note muted small">{high ? <span className="diff up">usually {money(c.usual, cur, { whole: true })}</span> : fresh ? 'new' : usualKnown ? `usually ${money(c.usual, cur, { whole: true })}` : ''}</div>
+    </div>
+  )
+}
+
+function WorthALook({ s }: { s: Summary }) {
+  const m = s.money!
+  const cur = m.currency
+  const items = m.unusual.items
+  // a month that ran high only because of one payment already listed says nothing new
+  const months = m.unusual.months.filter(x => !x.partial && !(x.count === 1 && items.some(it => it.category === x.category && it.date.startsWith(x.month))))
+  return (
+    <section className="stack">
+      <div className="row"><h3 className="group-h grow">Worth a look</h3>{(items.length > 0 || months.length > 0) && <Link to="/spending" className="small">All unusual spending</Link>}</div>
+      {items.length === 0 && months.length === 0
+        ? <p className="muted">No payment in the last two months was far above what you usually pay.</p>
+        : <div className="look-list">
+          {items.map(it => <LookItem key={it.key} it={it} cur={cur} />)}
+          {months.map(cm => <LookMonth key={cm.month + cm.category} cm={cm} cur={cur} today={s.today} />)}
+        </div>}
+    </section>
+  )
+}
+
+function LookItem({ it, cur }: { it: UnusualItem; cur: string }) {
+  return (
+    <div className="look card"><div className="card-body">
+      <div className="look-main">
         <div className="grow">
-          <h2 className="home-title">Overview</h2>
-          <p className="muted">Your Pocket apps, read together. Every number opens the records it is made of.</p>
+          <div className="look-title"><b className="tnum">{money(it.amount, cur)}</b> {it.title !== it.category ? <>to <b>{it.title}</b></> : null}</div>
+          <div className="muted small">{day(it.date)}{it.category ? ` · ${it.category}` : ''}</div>
+          <div className="look-why">{it.rule === 'category'
+            ? <>A payment in {it.category} is usually about {money(it.median, cur, { whole: true })}.</>
+            : <>You rarely pay for {it.category}, and this is bigger than 9 in 10 of your payments.</>}
+            {it.context?.all_day ? <> That day: {it.context.all_day}.</> : it.place ? <> Paid at {it.place}.</> : null}
+          </div>
         </div>
       </div>
-      {demo && <div className="callout info"><Icon name="info" size={15} /><span>This is <b>invented demo data</b>, so you can try every view. Real data comes in once you link your own apps in Pocket Core.</span></div>}
-      {noneLinked && !demo && <FirstSteps sources={data.sources} />}
+      <div className="look-acts">
+        {canOpen(it.url) && <a className="btn sm" href={it.url} target="_blank" rel="noreferrer"><Icon name="external" size={13} />Open in Money</a>}
+        <NotUnusualButton payee={it.title} category={it.category} />
+      </div>
+    </div></div>
+  )
+}
 
-      {data.car && (
-        <Link to="/car-costs" className="card car-hero">
-          <div className="card-body">
-            <div className="row" style={{ alignItems: 'flex-start' }}>
-              <span className="tile-ico lg"><Icon name="wrench" size={18} /></span>
-              <div className="grow">
-                <div className="muted small">Car costs · last 12 months · Garage + Money, counted once</div>
-                <div className="parts-line">
-                  <span className="big-num tnum">{money(data.car.confirmed, data.car.currency)}</span>
-                  {data.car.unresolved > 0 && <span className="part unresolved">+ {money(data.car.unresolved, data.car.currency)} to review</span>}
-                  {data.car.left_out > 0 && <span className="part leftout">{data.car.left_out} left out</span>}
-                </div>
-              </div>
-              <Icon name="chevron-right" size={18} className="muted" />
-            </div>
-            {data.car.months.length > 0 && <MonthBars months={data.car.months} currency={data.car.currency} height={150} />}
-            <div className="muted small">{data.car.sources.map(s => `${s.name.replace('Pocket ', '')} as of ${asOf(s.as_of)}${s.stale ? ' (last pull failed)' : ''}`).join(' · ')}</div>
-          </div>
-        </Link>
-      )}
-      {data.car && data.car.pending > 0 && (
-        <Link to="/review" className="callout warn linkish-block"><Icon name="review" size={15} /><span><b>{data.car.pending} possible {data.car.pending === 1 ? 'duplicate' : 'duplicates'}</b> to look at: a Money payment on the same day with the same amount as a Garage record, but not linked to it.</span></Link>
-      )}
+function LookMonth({ cm, cur, today }: { cm: CatMonth; cur: string; today: string }) {
+  return (
+    <div className="look card"><div className="card-body">
+      <div className="look-title"><b>{cm.category}</b> ran high in {monthWord(cm.month, today)}</div>
+      <div className="look-why">{money(cm.total, cur, { whole: true })} across {cm.count} {cm.count === 1 ? 'payment' : 'payments'}, {cm.median ? `where about ${money(cm.median, cur, { whole: true })} is usual` : 'where there is usually nothing'}.</div>
+      <div className="look-acts"><Link className="btn sm" to="/spending?part=months">See the payments</Link></div>
+    </div></div>
+  )
+}
 
-      {data.projects && (
-        <Link to="/projects" className="card car-hero">
-          <div className="card-body">
-            <div className="row" style={{ alignItems: 'flex-start' }}>
-              <span className="tile-ico lg"><Icon name="receipt" size={18} /></span>
-              <div className="grow">
-                <div className="muted small">Project economics · last 12 months · Invoicing + Time, each session once</div>
-                <div className="parts-line">
-                  <span className="big-num tnum">{money(data.projects.invoiced, data.projects.currency, { whole: true })}</span>
-                  <span className="part">invoiced for {hours(data.projects.minutes, true)}</span>
-                  {data.projects.rate > 0 && <span className="part">{money(data.projects.rate, data.projects.currency, { whole: true })}/h billed</span>}
-                  {data.projects.unresolved_minutes > 0 && <span className="part unresolved">+ {hours(data.projects.unresolved_minutes, true)} to review</span>}
-                  {data.projects.outstanding > 0 && <span className="part leftout">{money(data.projects.outstanding, data.projects.currency, { whole: true })} open</span>}
-                </div>
-              </div>
-              <Icon name="chevron-right" size={18} className="muted" />
-            </div>
-            {data.projects.months.length > 0 && <MonthBars months={data.projects.months.map(m => ({ month: m.month, confirmed: m.invoiced, unresolved: 0 }))} currency={data.projects.currency} height={130} label="Invoiced by month" words={['invoiced', '']} />}
-            <div className="muted small">{data.projects.sources.map(s => `${s.name.replace('Pocket ', '')} as of ${asOf(s.as_of)}${s.stale ? ' (last pull failed)' : ''}`).join(' · ')}</div>
-          </div>
-        </Link>
-      )}
-      {data.projects && data.projects.pending > 0 && (
-        <Link to="/review" className="callout warn linkish-block"><Icon name="review" size={15} /><span><b>{data.projects.pending} possible duplicate {data.projects.pending === 1 ? 'session' : 'sessions'}</b>: a Pocket Time entry and an Invoicing entry on the same day with the same length, not linked.</span></Link>
-      )}
+function WorkCard({ s }: { s: Summary }) {
+  const w = s.work!
+  const cur = w.currency
+  const word = monthWord(s.last_month, s.today)
+  const oldest = w.open[0]
+  return (
+    <Link to="/projects" className="card home-card">
+      <div className="card-body stack">
+        <div className="home-card-head"><span className="tile-ico"><Icon name="receipt" size={16} /></span><h3>Work</h3><Icon name="chevron-right" size={17} className="muted push" /></div>
+        <p>In {word} you {w.last.minutes > 0 ? <>worked <b>{hours(w.last.minutes, true)}</b> and </> : null}invoiced <b className="tnum">{money(w.last.invoiced, cur, { whole: true })}</b>{w.last.invoices ? ` on ${w.last.invoices} ${w.last.invoices === 1 ? 'invoice' : 'invoices'}` : ''}.</p>
+        {w.outstanding > 0
+          ? <p><b className="tnum">{money(w.outstanding, cur, { whole: true })}</b> is still unpaid{oldest ? <span className="muted">; the oldest is {oldest.number} to {oldest.client}, from {fmtDate(oldest.date)}</span> : null}.</p>
+          : <p className="muted">Every invoice is paid.</p>}
+        {w.unbilled_minutes > 0 && <p className="muted small">{hours(w.unbilled_minutes, true)} of billable work is not on an invoice yet.</p>}
+        <p className="home-foot muted small">{monthWord(s.this_month, s.today)} so far: {hours(w.now.minutes, true)} worked, {money(w.now.invoiced, cur, { whole: true })} invoiced.</p>
+      </div>
+    </Link>
+  )
+}
 
-      {data.readiness && data.readiness.length > 0 && (
-        <section>
-          <h3 className="group-h">Can each view be trusted?</h3>
-          <div className="tiles">
-            {data.readiness.map(r => (
-              <Link key={r.id} to={r.path} className="tile">
-                <div className="tile-head"><span className="tile-name">{r.name}</span></div>
-                <div className="tile-main"><ReadinessChip r={r} /></div>
-                <div className="muted small">{r.state === 'not_ready' ? r.missing : r.items.filter(i => !i.ok && !i.need).map(i => i.text)[0] || (r.days ? `${r.days} days of records` : 'Every check passed')}</div>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <section>
-        <h3 className="group-h">Linked apps</h3>
-        <div className="tiles">
-          {data.sources.filter(s => s.readable || s.demo || s.snapshot_id != null || s.state === 'complete' || s.hidden).map(s => (
-            <Link key={s.app} to="/sources" className="tile">
-              <div className="tile-head"><span className="tile-ico"><Icon name={APP_ICON[s.app] || 'layers'} size={14} /></span><span className="tile-name">{s.name}</span></div>
-              <div className="tile-main"><span className={`dot ${s.readable ? (s.state === 'complete' ? 'ok' : 'warn') : 'off'}`} /><span>{s.demo ? 'Demo data' : s.readable ? STATE_TEXT[s.state] : 'Not shown'}</span></div>
-              <div className="muted small">{s.readable ? (s.snapshot ? `${s.snapshot.records.toLocaleString()} records · ${ago(s.last_complete_at || s.snapshot.published_at)}` : '') : s.why}</div>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {data.notices.length > 0 && (
-        <section>
-          <h3 className="group-h">Notices</h3>
-          <ul className="list">
-            {data.notices.map(n => (
-              <li key={n.id}><div className="list-row"><Icon name={n.kind === 'revoked' ? 'lock' : n.kind === 'check' ? 'alert' : 'info'} size={15} className="list-ico" /><div className="grow"><div>{n.text}</div><div className="muted small">{fmtDateTime(n.created_at)}</div></div></div></li>
-            ))}
-          </ul>
-        </section>
-      )}
-    </div>
+function CarCard({ s }: { s: Summary }) {
+  const c = s.car!
+  const cur = c.currency
+  const year = s.today.slice(0, 4)
+  return (
+    <Link to="/car-costs" className="card home-card">
+      <div className="card-body stack">
+        <div className="home-card-head"><span className="tile-ico"><Icon name="wrench" size={16} /></span><h3>Car</h3><Icon name="chevron-right" size={17} className="muted push" /></div>
+        <p>The car has cost <b className="tnum">{money(c.year, cur, { whole: true })}</b> in {year} so far{c.count ? `, over ${c.count} ${c.count === 1 ? 'payment' : 'payments'}` : ''}.</p>
+        {c.last_year !== undefined && c.last_year > 0 && <p className="muted">All of {Number(year) - 1}: {money(c.last_year, cur, { whole: true })}.</p>}
+        {c.latest && <p className="home-foot muted small">Latest: {c.latest.title}{c.latest.vehicle ? `, ${c.latest.vehicle}` : ''}, {fmtDate(c.latest.date)}, {money(c.latest.amount, cur)}.</p>}
+        {c.unresolved > 0 && <p className="muted small">{money(c.unresolved, cur, { whole: true })} more may be the same cost entered twice; it is not counted until you check it.</p>}
+      </div>
+    </Link>
   )
 }
 
@@ -132,11 +208,14 @@ function FirstSteps({ sources }: { sources: Source[] }) {
   return (
     <div className="card"><div className="card-body stack">
       <h3>Link your apps</h3>
-      <p className="muted">Insights reads your apps only through Pocket Core, and only the ones you switch on. Car costs need Garage and Money; project economics needs Invoicing (and Time, when you track time there):</p>
-      <ul className="steps-list">
-        {sources.map(s => <li key={s.app}><b>{s.name}</b>: {s.reason.charAt(0).toLowerCase() + s.reason.slice(1)}. <span className="muted">{s.why}</span></li>)}
-      </ul>
-      <p className="muted small">In Pocket Core, open <b>Settings → Apps acting for me</b> and switch on <b>Pocket Insights → Pocket Garage</b>, <b>→ Pocket Money</b>, <b>→ Pocket Time</b> and <b>→ Pocket Invoicing</b> (“Copy your data out”), as you need them. Then press <b>Pull now</b>. Switching a link off later hides and deletes what Insights holds from that app.</p>
+      <p>Insights reads your other Pocket apps, but only the ones you allow. Start with Pocket Money: it gives you the money summary here.</p>
+      <ol className="steps-list">
+        <li>Open <b>Pocket Core</b>, then <b>Settings → Apps acting for me</b>.</li>
+        <li>Switch on <b>Pocket Insights → Pocket Money</b>. Add Garage for the car and Invoicing (and Time) for work.</li>
+        <li>Come back here. Insights reads them within the hour, then every night.</li>
+      </ol>
+      <p className="muted small">Switching a link off later removes what Insights holds from that app. {sources.length > 0 && <Link to="/sources">See every app Insights can read</Link>}</p>
     </div></div>
   )
 }
+

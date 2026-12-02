@@ -8,6 +8,8 @@ export interface Settings {
   week_start: number
   nightly_pull: boolean
   car_categories: number[]
+  unusual_skip_categories: string[]
+  unusual_skip_payees: string[]
   pull_window_start: number
   pull_window_hours: number
   pull_max_bytes: number
@@ -117,7 +119,7 @@ export interface CashFlowResponse { available: boolean; readiness: Readiness; bl
 export interface DayContext { date: string; events: number; event_minutes: number; all_day: string; event_titles: string; visits: number; visit_spent: number; places: string; away: string; trips: string; weather_at: string; weather_code: number | null; t_min: number | null; t_max: number | null; precip: number | null; snow: number | null }
 export interface UnusualItem extends SpendLine { rule: 'category' | 'rare'; why: string; median: number; spread: number; threshold: number; history: number; excess: number; context?: DayContext; signals: string[]; day_url?: string }
 export interface CatMonth { month: string; category: string; total: number; median: number; window: number[]; excess: number; partial: boolean; count: number; why: string }
-export interface UnusualView { from: string; to: string; spent: number; count: number; unresolved: number; pending: SpendPair[]; decided: SpendPair[]; left_out: SpendLine[]; items: UnusualItem[]; months: CatMonth[]; floor: number; too_early: number; regular: number; context: { calendar: boolean; places: boolean; weather: boolean; travel: boolean } }
+export interface UnusualView { from: string; to: string; spent: number; count: number; unresolved: number; pending: SpendPair[]; decided: SpendPair[]; left_out: SpendLine[]; items: UnusualItem[]; months: CatMonth[]; floor: number; too_early: number; regular: number; skipped: number; context: { calendar: boolean; places: boolean; weather: boolean; travel: boolean } }
 export interface SpendingResponse { available: boolean; readiness: Readiness; blocked?: Blocked[]; sources: Stamp[]; view?: UnusualView; rules: Rule[]; tier: string; currency?: string }
 
 export interface AppRec { key: string; date: string; title: string; detail: string; value: number | null; currency?: string; url: string; note?: string }
@@ -142,3 +144,24 @@ export interface ExportCost {
 }
 export interface ExportCostResponse { apps: ExportCost[]; cap: number; all: boolean }
 export interface DemoState { on: boolean; can: boolean; version: string }
+
+// GET /summary: the home page
+export interface CatLine { category: string; amount: number; usual: number; count: number }
+export interface MonthSummary { month: string; spent: number; income: number; count: number; usual_spent: number; usual_income: number; usual_months: string[]; categories: CatLine[] }
+export interface FlowTotals { month: string; income: number; expense: number; net: number; count: number }
+export interface Summary {
+  today: string; this_month: string; last_month: string
+  money?: {
+    currency: string; last: MonthSummary; now: MonthSummary; history: FlowTotals[]
+    forecast?: { month: string; income: number; expense: number; net: number }
+    unusual: { count: number; items: UnusualItem[]; months: CatMonth[] }; pending: number
+  }
+  work?: {
+    currency: string; outstanding: number; unbilled_minutes: number; pending: number
+    open: { key: string; number: string; date: string; client: string; status: string; net: number; gross: number; paid: number; url: string }[]
+    last: { minutes: number; invoiced: number; paid: number; rate: number; invoices: number }
+    now: { minutes: number; invoiced: number; paid: number; rate: number; invoices: number }
+    history: { month: string; minutes: number; unresolved: number; invoiced: number; paid: number }[]
+  }
+  car?: { currency: string; year: number; count: number; unresolved: number; pending: number; last_year?: number; latest?: Line }
+}

@@ -13,6 +13,7 @@ import { ReadinessCard, ReadinessNotes, TierBadge } from '../components/Readines
 import { announceChange, useOnChange } from '../components/Layout'
 import { MoneyPairCard, SpendLink } from './PairCard'
 import { Counting } from './CashFlow'
+import { NotUnusualButton, useUnusualSkip } from '../components/NotUnusual'
 import { Empty, Loading, Segmented, Tabs, useAsync } from '../pocket-ui/ui'
 
 type Range = '12m' | 'year' | 'last' | 'all'
@@ -44,7 +45,7 @@ export default function Spending() {
       <div className="home-head">
         <div className="grow">
           <h2 className="home-title">Unusual spending <TierBadge tier={data.tier} /></h2>
-          <p className="muted">Expenses in Pocket Money far above what is usual for their category, and the day around them from Calendar, Places and Weather. Worth a look, not a verdict: a trip or an anniversary is unusual too.</p>
+          <p className="muted">Payments far above what you usually pay in their category, with what else happened that day. Worth a look, not a verdict. If one is normal for you, press <b>Not unusual</b> and it won't be flagged again.</p>
         </div>
         <Segmented size="sm" value={range} onChange={v => set('range', v)} options={[{ value: '12m', label: '12 months' }, { value: 'year', label: 'This year' }, { value: 'last', label: 'Last year' }, { value: 'all', label: 'All' }]} />
       </div>
@@ -64,30 +65,14 @@ function View({ v, data, cur, part, setPart, reload }: { v: UnusualView; data: S
     <>
       <ReadinessNotes r={data.readiness} />
       {stale.length > 0 && <div className="callout warn"><Icon name="alert" size={15} /><span>{stale.map(s => `The last ${s.name} pull failed; this shows the one from ${asOf(s.as_of)}.`).join(' ')}</span></div>}
-      <div className="parts">
-        <button type="button" className={`part-card ${part === 'items' ? 'on' : ''}`} onClick={() => setPart('items')}>
-          <span className="part-l">Spent</span>
-          <span className="part-v tnum">{money(v.spent, cur, { whole: true })}</span>
-          <span className="part-s">{v.count} expenses, each counted once · {v.items.length} unusual</span>
-        </button>
-        <button type="button" className={`part-card unresolved ${part === 'review' ? 'on' : ''}`} onClick={() => setPart('review')}>
-          <span className="part-l">To review</span>
-          <span className="part-v tnum">{money(v.unresolved, cur, { whole: true })}</span>
-          <span className="part-s">{v.pending.length ? `${v.pending.length} possible ${v.pending.length === 1 ? 'duplicate' : 'duplicates'}, not in the total` : 'nothing waiting'}</span>
-        </button>
-        <button type="button" className={`part-card leftout ${part === 'left' ? 'on' : ''}`} onClick={() => setPart('left')}>
-          <span className="part-l">Left out</span>
-          <span className="part-v tnum">{v.left_out.length}</span>
-          <span className="part-s">{v.left_out.length ? 'no date, or no amount in ' + cur : 'nothing left out'}</span>
-        </button>
-      </div>
-      {(missing.length > 0 || !v.context.travel) && (
-        <p className="muted small row" style={{ gap: 6 }}><Icon name="info" size={13} /><span>{missing.length > 0 ? `Without ${missing.map(m => 'Pocket ' + m[0].toUpperCase() + m.slice(1)).join(', ')} the context is thinner; link ${missing.length === 1 ? 'it' : 'them'} in Pocket Core to see more. ` : ''}Pocket Travel is optional context and is not read yet.</span></p>
+      <p>{v.count === 0 ? 'No payments in this period.' : <>You spent <b className="tnum">{money(v.spent, cur, { whole: true })}</b> across {v.count.toLocaleString()} payments in this period. {v.items.length === 0 ? 'None stood out.' : <><b>{v.items.length}</b> stood out.</>}</>}</p>
+      {missing.length > 0 && (
+        <p className="muted small row" style={{ gap: 6 }}><Icon name="info" size={13} /><span>Link {missing.map(m => 'Pocket ' + m[0].toUpperCase() + m.slice(1)).join(', ')} to see more of what happened on those days.</span></p>
       )}
       <Tabs<Part> value={part} onChange={setPart} tabs={[
-        { id: 'items', label: `Unusual expenses (${v.items.length})` },
+        { id: 'items', label: `Stood out (${v.items.length})` },
         { id: 'months', label: `Months that ran high (${v.months.length})` },
-        { id: 'review', label: `To review (${v.pending.length})` },
+        { id: 'review', label: `To check (${v.pending.length})` },
         { id: 'left', label: `Left out (${v.left_out.length})` },
       ]} />
       {part === 'items' && (v.items.length ? <div className="stack">{v.items.map(it => <ItemCard key={it.key} it={it} cur={cur} />)}</div>
@@ -102,7 +87,8 @@ function View({ v, data, cur, part, setPart, reload }: { v: UnusualView; data: S
           <div className="cost-amt tnum">{(l.original / 100).toLocaleString(undefined, { minimumFractionDigits: 2 })} {l.currency}</div>
         </div></li>
       ))}</ul> : <Empty title="Nothing left out" icon="check-circle" />)}
-      <p className="muted small">Nothing below {money(v.floor, cur, { whole: true })} (5 % of a usual month’s spending) is flagged{v.regular ? `, nor ${v.regular} regular payments (the same payee, about the same amount, at least twice in the year before)` : ''}.{v.too_early ? ` ${v.too_early} expenses in this period are not judged: their month has fewer than 3 complete months of Money history before it.` : ''}</p>
+      <Skipped skipped={v.skipped} />
+      <p className="muted small">Never flagged: payments under {money(v.floor, cur, { whole: true })} (5 % of a usual month){v.regular ? `, and ${v.regular} regular payments (the same payee, about the same amount, at least twice in the year before)` : ''}.{v.too_early ? ` ${v.too_early} payments are not judged yet, because their month has fewer than 3 full months of Money history before it.` : ''}</p>
       <Counting rules={data.rules} />
     </>
   )
@@ -113,17 +99,34 @@ function ItemCard({ it, cur }: { it: UnusualItem; cur: string }) {
     <div className="card unusual-item"><div className="card-body">
       <div className="row" style={{ alignItems: 'flex-start' }}>
         <div className="grow">
-          <div className="muted small">{day(it.date)} · {it.category || 'No category'} · {it.rule === 'category' ? `about ${money(it.median, cur, { whole: true })} is usual` : 'a rare kind of expense'}</div>
-          <div className="cost-title">{it.title}</div>
+          <div className="cost-title"><b className="tnum">{money(it.amount, cur)}</b>{it.title !== it.category ? <> to {it.title}</> : null}</div>
+          <div className="muted small">{day(it.date)} · {it.category || 'No category'}</div>
         </div>
-        <div className="cost-amt tnum"><b>{money(it.amount, cur)}</b></div>
       </div>
-      <div className="why">{it.why}</div>
+      <div className="why">{it.rule === 'category'
+        ? <>A payment in {it.category} is usually about {money(it.median, cur, { whole: true })} (the middle of your {it.history} {it.category} payments in the year before). Only payments above {money(it.threshold, cur, { whole: true })} are flagged.</>
+        : <>You rarely pay for {it.category} ({it.history} {it.history === 1 ? 'time' : 'times'} in the year before), and this is bigger than 9 in 10 of all your payments that year (above {money(it.threshold, cur, { whole: true })}).</>}</div>
       {it.signals.length > 0 && <div className="signals">{it.signals.map((s, i) => <span key={i}>{s}</span>)}</div>}
       <div className="cost-links mt">
         <SpendLink url={it.url} />
         {it.place && <SpendLink url={it.place_url} app="Places" />}
         {it.day_url && (canOpen(it.day_url) ? <a className="open-link" href={it.day_url} target="_blank" rel="noreferrer" title="That day in Pocket Calendar">Calendar<Icon name="external" size={12} /></a> : <span className="open-link off">Calendar</span>)}
+        <span className="push"><NotUnusualButton payee={it.title} category={it.category} /></span>
+      </div>
+    </div></div>
+  )
+}
+
+/** What the person said is never unusual, each with a way to take it back. */
+function Skipped({ skipped }: { skipped: number }) {
+  const k = useUnusualSkip()
+  if (!k.cats.length && !k.payees.length) return null
+  return (
+    <div className="card"><div className="card-body stack">
+      <div className="small"><b>You said these are not unusual</b>{skipped ? <span className="muted"> · {skipped} {skipped === 1 ? 'payment' : 'payments'} in this period not judged</span> : null}</div>
+      <div className="skip-list">
+        {k.cats.map(c => <span key={'c' + c} className="skip-chip"><Icon name="tag" size={12} />{c}<button type="button" onClick={() => k.unskipCategory(c)} aria-label={`Flag ${c} again`} title="Flag again"><Icon name="x" size={12} /></button></span>)}
+        {k.payees.map(p => <span key={'p' + p} className="skip-chip"><Icon name="user" size={12} />{p}<button type="button" onClick={() => k.unskipPayee(p)} aria-label={`Flag payments to ${p} again`} title="Flag again"><Icon name="x" size={12} /></button></span>)}
       </div>
     </div></div>
   )

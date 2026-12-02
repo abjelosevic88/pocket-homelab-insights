@@ -9,7 +9,13 @@
 
 ---
 
-<p align="center"><img src="docs/screenshots/desktop-car-costs.png" width="900" alt="Car costs: confirmed, to review and left out, by month, vehicle and kind"></p>
+<p align="center"><img src="docs/screenshots/desktop-home.png" width="900" alt="Home: last month's money and where it went, payments worth a look, work and the car"></p>
+
+## What you see
+
+The menu has seven pages: **Home** (last month in sentences: what you spent and received against a usual month, where it went, a few payments worth a look, work and the car), **Money** (any month by category, money in and out by month, unusual payments, what to expect), **Work** (hours, invoices, what is unpaid), **Car**, **Reports** (the cross-app analyses your linked apps can answer), **Your apps** (one page per app with records) and **Timeline**. **To check** shows up only when something may have been entered twice. How Insights gets and shares data (linked apps, coverage, Pocket AI, the weekly note, Tables, Flows, notebooks, Homelab) is under **Data and sharing**.
+
+A payment that is normal for you (rent, taxes, a catch-all category, money to family) can be marked **Not unusual**, for that payee or the whole category, and is not flagged again (Settings keeps the list; each entry can be taken back on the Unusual spending page).
 
 <table>
   <tr>
@@ -82,6 +88,6 @@ Development: `make run` (demo data, no login), `make test` (Go with cgo, plus th
 
 ## Status
 
-Stages 0 to 4 of the plan: the setup (cgo amd64 image with DuckDB, Core link, streaming intake, the export check), the first proof (Garage + Money car costs, sync states, coverage calendar, revocation and deletion clean-up, restore gate, confirm queue), models + project economics (built-in models and checks, counting rules, tiers, retention and disk cap, Time + Invoicing, shared-id links, the timeline, readiness) and the first analyses (Calendar, Places and Weather; cash-flow forecast with baselines and backtests; unusual spending; ready-made views; demo mode; export cost). Stage 4 adds the Pocket AI tools (opt-in, consent per connection, Tier B approved totals, a 50-question test set), stage 5 notebooks, the weekly review and the data quality loop: see [docs/stage-2.md](docs/stage-2.md), [docs/stage-3.md](docs/stage-3.md), [docs/stage-4.md](docs/stage-4.md) and [docs/stage-5.md](docs/stage-5.md). Stage 6 reads only what changed through the apps' change feed, deletions included: see [docs/stage-6.md](docs/stage-6.md). Stage 7 adds 30 more apps, each read only through a route that filters at the source (`pocket:records`: the app sends just the fields it lists, never file contents, message bodies or notes) under a versioned contract, and matches the same place, person or thing across apps through the confirm queue: see [docs/stage-7.md](docs/stage-7.md). Stage 8 adds the wider analyses, Python cells and outputs to Pocket Tables and Pocket Flows: see [docs/stage-8.md](docs/stage-8.md). Stage 9 adds the admins' **Homelab** view (release scorecard, upkeep against use) from the box's own numbers, through an admin-only Core link and a separate store: see [docs/stage-9.md](docs/stage-9.md).
+Every stage of the plan (0 to 9) is built: the cgo amd64 image with DuckDB and the Core link; car costs (Garage + Money, counted once) with sync states, the coverage calendar, revocation and deletion clean-up and the restore gate; built-in models, counting rules and privacy tiers; project economics; the cash-flow forecast and unusual spending; Pocket AI tools; notebooks and the weekly note; the change feed; 30 more apps through `pocket:records` and fuzzy links; the wider reports; and the admins' Homelab view. Version 0.10 rebuilt the screens around plain answers (Home, Money, Work, Car) and moved the workings under Data and sharing. The stage notes are in [docs](docs/).
 
 MIT licensed.

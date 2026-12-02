@@ -342,7 +342,7 @@ func Evaluate(a Analysis, f Facts) Readiness {
 		}
 	}
 	if f.Pending > 0 {
-		advise(false, fmt.Sprintf("%d possible %s waiting for review; until then %s beside the totals, not in them.", f.Pending, pl(f.Pending, "duplicate", "duplicates"), pl(f.Pending, "it is", "they are")))
+		advise(false, fmt.Sprintf("%d possible %s to check; until you decide, %s shown beside the totals, not in them.", f.Pending, pl(f.Pending, "duplicate", "duplicates"), pl(f.Pending, "it is", "they are")))
 	}
 	for _, t := range f.Advice {
 		advise(false, t)

@@ -19,14 +19,20 @@ export default function Views() {
   useOnChange(reload)
   if (error) return <div className="callout danger"><Icon name="alert" size={15} /><span>{error}</span></div>
   if (!data) return <Loading />
+  // money, work, car and the timeline have their own menu entries
+  const extraCombined = data.combined.filter(c => !['car-costs', 'projects', 'cash-flow', 'spending', 'timeline'].includes(c.id))
+  const withData = data.apps.filter(a => a.readable && a.records > 0)
+  const empty = data.apps.filter(a => a.readable && !a.records)
+  const notLinked = data.apps.filter(a => !a.readable)
   return (
     <div className="stack loose">
       <div className="home-head"><div className="grow">
-        <h2 className="home-title">Views</h2>
-        <p className="muted">Ready-made views: the ones that read several apps together, and one for each linked app. Every total splits into counted, to review and left out, and each part opens its records.</p>
+        <h2 className="home-title">Your apps</h2>
+        <p className="muted">One page per linked app, with what it holds by month. Money, work and the car have their own pages in the menu.</p>
       </div></div>
+      {extraCombined.length > 0 && <>
       <h3 className="group-h">Across apps</h3>
-      <div className="view-grid">{data.combined.map(c => {
+      <div className="view-grid">{extraCombined.map(c => {
         const [label, tone] = STATE[c.state]
         return (
           <Link key={c.id} to={c.path} className={`view-card ${c.state === 'not_ready' ? 'off' : ''}`}>
@@ -40,6 +46,7 @@ export default function Views() {
           </Link>
         )
       })}</div>
+      </>}
       {pinned.length > 0 && <>
         <h3 className="group-h">Your notebooks</h3>
         <div className="view-grid">{pinned.map(n => (
@@ -50,8 +57,9 @@ export default function Views() {
           </Link>
         ))}</div>
       </>}
-      <h3 className="group-h">One app at a time</h3>
-      <div className="view-grid">{data.apps.map(a => (
+      <h3 className="group-h">Apps with records</h3>
+      {withData.length === 0 && <p className="muted">No linked app holds anything yet. <Link to="/sources">Linked apps</Link></p>}
+      <div className="view-grid">{withData.map(a => (
         <Link key={a.app} to={a.readable ? a.path : '/sources'} className={`view-card ${a.readable ? '' : 'off'}`}>
           <span className="tile-ico"><Icon name={APP_ICON[a.app] || 'layers'} size={16} /></span>
           <div className="grow">
@@ -61,6 +69,8 @@ export default function Views() {
           <Icon name="chevron-right" size={16} className="muted" />
         </Link>
       ))}</div>
+      {empty.length > 0 && <p className="muted small hidden-apps">Linked but empty: {empty.map(a => appShort(a.app)).join(', ')}.</p>}
+      {notLinked.length > 0 && <p className="muted small">Not linked: {notLinked.map(a => appShort(a.app)).join(', ')}. <Link to="/sources">Linked apps</Link></p>}
     </div>
   )
 }

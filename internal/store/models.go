@@ -38,6 +38,11 @@ type Settings struct {
 	// category whose name (or whose parent's name) says car or fuel.
 	CarCategories []int64 `json:"car_categories"`
 
+	// Unusual spending: categories and payees the person said are never
+	// unusual (a catch-all, taxes, money to family).
+	UnusualSkipCategories []string `json:"unusual_skip_categories"`
+	UnusualSkipPayees     []string `json:"unusual_skip_payees"`
+
 	// Notices (a failed check, a link switched off) also go here.
 	NotifyURL    string `json:"notify_url"`
 	NotifyFormat string `json:"notify_format"` // apprise | ntfy | json

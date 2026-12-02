@@ -46,7 +46,8 @@ export function ReadinessNotes({ r }: { r: Readiness }) {
 }
 
 export function TierBadge({ tier }: { tier: string }) {
-  if (!tier) return null
-  const text = tier === 'C' ? 'Tier C: stays on this box' : tier === 'B' ? 'Tier B: totals only' : 'Tier A'
+  // the usual case (Tier A) says nothing; only stricter privacy is worth a badge
+  if (!tier || tier === 'A') return null
+  const text = tier === 'C' ? 'Private: never shown to AI' : 'AI sees totals only'
   return <Link to="/settings/privacy" className={`tier-badge t${tier}`} title="The strictest privacy tier of the apps this reads (Settings → Privacy)"><Icon name="lock" size={11} />{text}</Link>
 }

@@ -7,7 +7,7 @@ import type { DemoState, ExportCostResponse, Inspection, Pull, Source } from '..
 import { APP_ICON, STATE_TEXT, asOf } from '../lib/insights'
 import { fmtBytes, fmtDateTime, fmtDate } from '../lib/format'
 import { Icon } from '../components/icons'
-import { announceChange, useOnChange } from '../components/Layout'
+import { announceChange, pullAll, useOnChange } from '../components/Layout'
 import { Loading, Modal, useAsync, useToast } from '../pocket-ui/ui'
 
 export default function Sources() {
@@ -15,6 +15,7 @@ export default function Sources() {
   const pulls = useAsync(() => api.get<Pull[]>(`${V1}/pulls?limit=30`), [])
   useOnChange(() => { reload(); pulls.reload() })
   const [insp, setInsp] = useState<Source | null>(null)
+  const { toast } = useToast()
   if (error) return <div className="callout danger"><Icon name="alert" size={15} /><span>{error}</span></div>
   if (!data) return <Loading />
   const holds = (s: Source) => s.readable || s.demo || s.snapshot_id != null || s.state === 'complete' || s.hidden
@@ -24,12 +25,14 @@ export default function Sources() {
     <div className="stack loose">
       <div className="home-head"><div className="grow">
         <h2 className="home-title">Linked apps</h2>
-        <p className="muted">Insights reads each app through a Pocket Core link, as you, every night. The first seven are read through “Copy your data out”. Every app added since is read only through “Read the listed fields of your records”: the app itself sends just the fields it lists, never file contents, message bodies or notes. Insights keeps only the fields it needs. Switching a link off in Core hides that app here at once and deletes what Insights holds from it.</p>
-      </div></div>
+        <p className="muted">Insights reads each app you allow in Pocket Core, as you, every night. Apps send only the fields Insights lists: never file contents, message bodies or notes. Switching a link off in Core hides that app here at once and deletes what Insights holds from it.</p>
+      </div>
+      {held.some(s => s.readable && !s.demo) && <button type="button" className="btn" onClick={() => pullAll(held.filter(s => s.readable), toast)}><Icon name="refresh" size={15} />Read all again now</button>}
+      </div>
       <div className="stack">{held.map(s => <SourceCard key={s.app} s={s} onInspect={() => setInsp(s)} />)}</div>
       {rest.length > 0 && <section className="stack">
         <h3 className="group-h">Not linked yet ({rest.length})</h3>
-        <p className="muted small">Switch a link on in Pocket Core (Apps → Pocket Insights) and Insights reads it at its next nightly pull, or press Pull now. Nothing is read before that.</p>
+        <p className="muted small">Switch a link on in Pocket Core (Apps → Pocket Insights) and Insights reads it at its next nightly pull, usually within the hour. Nothing is read before that.</p>
         <div className="scroll-x"><table className="table compact">
           <thead><tr><th>App</th><th>What it would read</th><th>Now</th></tr></thead>
           <tbody>{rest.map(s => (

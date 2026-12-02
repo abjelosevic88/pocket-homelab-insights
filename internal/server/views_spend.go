@@ -337,7 +337,7 @@ func (s *Server) handleSpending(w http.ResponseWriter, r *http.Request) {
 			days[d.Date] = d
 		}
 	}
-	res := spend.Find(c, from, to, days, time.Now(), spendLinks(ms))
+	res := spend.Find(c, from, to, days, time.Now(), spendLinks(ms), s.unusualSkip(ctx, u.ID))
 	res.Context.Calendar, res.Context.Places, res.Context.Weather = ms.has("calendar"), ms.has("places"), ms.has("weather")
 	cal := ms.meta["calendar"].PublicURL
 	for i := range res.Items {

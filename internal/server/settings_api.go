@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/abjelosevic88/pocket-homelab-insights/internal/notify"
+	"github.com/abjelosevic88/pocket-homelab-insights/internal/spend"
 	"github.com/abjelosevic88/pocket-homelab-insights/internal/store"
 )
 
@@ -35,6 +36,7 @@ func (s *Server) publicSettings(ctx context.Context, u *store.User, st store.Set
 		"core_configured": s.core.Configured(), "core_registered": s.coreStatus()["registered"],
 		"title": st.Title, "date_format": st.DateFormat, "time_format": st.TimeFormat, "week_start": st.WeekStart,
 		"nightly_pull": st.NightlyPull, "car_categories": st.CarCategories,
+		"unusual_skip_categories": nonNilStrings(st.UnusualSkipCategories), "unusual_skip_payees": nonNilStrings(st.UnusualSkipPayees),
 		"pull_window_start": s.cfg.PullWindowStart, "pull_window_hours": s.cfg.PullWindowHours, "pull_max_bytes": s.cfg.PullMaxBytes,
 		"notify_url": st.NotifyURL, "notify_format": st.NotifyFormat, "notify_configured": st.NotifyURL != "",
 		"setup_complete": st.SetupComplete, "base_url": s.cfg.BaseURL,
@@ -95,6 +97,19 @@ func (s *Server) handlePutSettings(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
+	for _, k := range []struct {
+		key      string
+		in, into *[]string
+	}{{"unusual_skip_categories", &in.UnusualSkipCategories, &cur.UnusualSkipCategories}, {"unusual_skip_payees", &in.UnusualSkipPayees, &cur.UnusualSkipPayees}} {
+		if !keys[k.key] {
+			continue
+		}
+		if len(*k.in) > 500 {
+			writeErr(w, http.StatusBadRequest, "too many entries")
+			return
+		}
+		*k.into = cleanList(*k.in)
+	}
 	if keys["notify_url"] {
 		cur.NotifyURL = strings.TrimSpace(in.NotifyURL)
 		if cur.NotifyURL != "" && !keys["notify_format"] {
@@ -121,6 +136,30 @@ func (s *Server) handlePutSettings(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	writeJSON(w, http.StatusOK, s.publicSettings(r.Context(), me, cur))
+}
+
+// cleanList trims, drops empty and repeated (ignoring case) entries.
+func cleanList(in []string) []string {
+	out := []string{}
+	seen := map[string]bool{}
+	for _, v := range in {
+		v = strings.TrimSpace(v)
+		if v == "" || len(v) > 200 || seen[strings.ToLower(v)] {
+			continue
+		}
+		seen[strings.ToLower(v)] = true
+		out = append(out, v)
+	}
+	return out
+}
+
+// unusualSkip is what the person said is never unusual.
+func (s *Server) unusualSkip(ctx context.Context, uid int64) spend.Skip {
+	st, err := s.store.GetSettings(ctx, uid)
+	if err != nil {
+		return spend.Skip{}
+	}
+	return spend.Skip{Categories: st.UnusualSkipCategories, Payees: st.UnusualSkipPayees}
 }
 
 func (s *Server) handleNotifyTest(w http.ResponseWriter, r *http.Request) {

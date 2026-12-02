@@ -42,7 +42,7 @@ export default function CarCosts() {
     <div className="stack loose">
       <div className="home-head">
         <div className="grow">
-          <h2 className="home-title">Car costs</h2>
+          <h2 className="home-title">Car</h2>
           <p className="muted">From Pocket Garage and Pocket Money. A Garage record and the Money payment it was booked as are one cost, counted once.</p>
         </div>
         <Segmented size="sm" value={range} onChange={v => set('range', v)} options={[{ value: '12m', label: '12 months' }, { value: 'year', label: 'This year' }, { value: 'last', label: 'Last year' }, { value: 'all', label: 'All' }]} />
@@ -70,12 +70,12 @@ function View({ v, data, part, setPart, reload }: { v: CarView; data: CarRespons
     <>
       <div className="parts">
         <button type="button" className={`part-card ${part === 'counted' ? 'on' : ''}`} onClick={() => setPart('counted')}>
-          <span className="part-l">Confirmed</span>
+          <span className="part-l">Total</span>
           <span className="part-v tnum">{money(v.confirmed, cur)}</span>
           <span className="part-s">{v.lines.length} {v.lines.length === 1 ? 'cost' : 'costs'}, each counted once</span>
         </button>
         <button type="button" className={`part-card unresolved ${part === 'review' ? 'on' : ''}`} onClick={() => setPart('review')}>
-          <span className="part-l">To review</span>
+          <span className="part-l">To check</span>
           <span className="part-v tnum">{money(v.unresolved, cur)}</span>
           <span className="part-s">{v.pending.length ? `${v.pending.length} possible ${v.pending.length === 1 ? 'duplicate' : 'duplicates'}, not in the total` : 'nothing waiting'}</span>
         </button>
@@ -90,7 +90,7 @@ function View({ v, data, part, setPart, reload }: { v: CarView; data: CarRespons
       {v.months.length > 0 && (
         <div className="card"><div className="card-body">
           <MonthBars months={v.months} currency={cur} />
-          <div className="legend"><span><i style={{ background: 'var(--accent)' }} />Confirmed</span>{v.unresolved > 0 && <span><i className="hatch" />To review (not in the total)</span>}</div>
+          <div className="legend"><span><i style={{ background: 'var(--accent)' }} />Counted</span>{v.unresolved > 0 && <span><i className="hatch" />To check (not in the total)</span>}</div>
         </div></div>
       )}
       {v.lines.length > 0 && (
@@ -102,8 +102,8 @@ function View({ v, data, part, setPart, reload }: { v: CarView; data: CarRespons
 
       <Tabs<Part> value={part} onChange={setPart} tabs={[
         { id: 'counted', label: `Counted (${v.lines.length})` },
-        { id: 'review', label: `To review (${v.pending.length})` },
-        { id: 'reviewed', label: `Reviewed (${v.decided.length})` },
+        { id: 'review', label: `To check (${v.pending.length})` },
+        { id: 'reviewed', label: `Decided (${v.decided.length})` },
         { id: 'left', label: `Left out (${v.excluded.length})` },
       ]} />
       {part === 'counted' && (v.lines.length ? <ul className="list">{v.lines.map(l => <LineRow key={l.key} l={l} cur={cur} />)}</ul> : <Empty title="No car costs in this period" icon="wrench" />)}
@@ -141,7 +141,7 @@ function Counting({ v }: { v: CarView }) {
       {open && <div className="recap mt">
         <p><b>One row is one cost:</b> a Garage service record, repair, upgrade, expense or fill-up, or a Money expense in a car category. A Garage record and the Money payment it was booked as share an id and count once ({v.parts.garage_and_money} here); {v.parts.garage_only} are only in Garage, {v.parts.money_only} only in Money{v.parts.same_by_review ? `, and ${v.parts.same_by_review} more were counted once because you said so` : ''}.</p>
         <p><b>The date</b> is the day it happened: Garage’s date, or Money’s for costs only in Money. <b>The currency</b> is {v.currency}; a payment in another currency counts with Money’s {v.currency} amount, else it is left out and listed.</p>
-        <p><b>To review</b> is a Money expense in a car category on the same day and with the same amount as a Garage cost, but not linked to it. It is never added in and never dropped until you decide.</p>
+        <p><b>To check</b> is a Money expense in a car category on the same day and with the same amount as a Garage cost, but not linked to it. It is never added in and never dropped until you decide.</p>
         <p><b>Car categories in Money:</b> {v.car_categories.length ? v.car_categories.map(c => c.name).join(', ') : 'none found'}{v.car_categories.length && !v.car_categories[0].chosen ? ' (found by name; choose them yourself in Settings → Car costs)' : ''}.</p>
       </div>}
     </div></div>

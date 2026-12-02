@@ -44,7 +44,7 @@ export default function Projects() {
     <div className="stack loose">
       <div className="home-head">
         <div className="grow">
-          <h2 className="home-title">Project economics <TierBadge tier={data.tier} /></h2>
+          <h2 className="home-title">Work <TierBadge tier={data.tier} /></h2>
           <p className="muted">From Pocket Invoicing and Pocket Time. A session in both apps counts once; an invoice’s amount stays whole however many sessions were billed on it.</p>
         </div>
         <Segmented size="sm" value={range} onChange={v => set('range', v)} options={[{ value: '12m', label: '12 months' }, { value: 'year', label: 'This year' }, { value: 'last', label: 'Last year' }, { value: 'all', label: 'All' }]} />
@@ -75,7 +75,7 @@ function View({ v, data, part, setPart, reload }: { v: ProjectView; data: Projec
           <span className="part-s">{v.lines.length} sessions, each counted once</span>
         </button>
         <button type="button" className={`part-card unresolved ${part === 'review' ? 'on' : ''}`} onClick={() => setPart('review')}>
-          <span className="part-l">To review</span>
+          <span className="part-l">To check</span>
           <span className="part-v tnum">{hours(v.unresolved_minutes, true)}</span>
           <span className="part-s">{v.pending.length ? `${v.pending.length} possible ${v.pending.length === 1 ? 'duplicate' : 'duplicates'}, not in the hours` : 'nothing waiting'}</span>
         </button>
@@ -107,8 +107,8 @@ function View({ v, data, part, setPart, reload }: { v: ProjectView; data: Projec
         { id: 'clients', label: `Clients (${v.clients.length})` },
         { id: 'invoices', label: `Invoices (${v.invoices.length})` },
         { id: 'sessions', label: `Sessions (${v.lines.length})` },
-        { id: 'review', label: `To review (${v.pending.length})` },
-        { id: 'reviewed', label: `Reviewed (${v.decided.length})` },
+        { id: 'review', label: `To check (${v.pending.length})` },
+        { id: 'reviewed', label: `Decided (${v.decided.length})` },
         { id: 'left', label: `Left out (${leftCount})` },
         { id: 'projects', label: `Time projects (${v.projects.length})` },
       ]} />

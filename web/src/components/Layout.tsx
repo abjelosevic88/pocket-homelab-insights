@@ -1,4 +1,4 @@
-// The app shell: sidebar, top bar, search palette, shortcuts — the Pocket Calendar layout.
+// The app shell: sidebar, top bar, search palette, shortcuts (the Pocket Calendar layout).
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { api, V1 } from '../lib/api'
@@ -33,6 +33,10 @@ export function useCrumb(title: string | undefined) {
 
 export interface ShellCounts { pending: number; sources: Source[] }
 
+/** The shell's counts (what waits to be checked, the linked apps) for the pages. */
+const ShellCtx = createContext<ShellCounts | null>(null)
+export function useShell() { return useContext(ShellCtx) }
+
 /** Pull every linked app now (in the background); the pages refresh as pulls land. */
 export async function pullAll(sources: Source[], toast: (m: string, k?: 'err') => void) {
   const todo = sources.filter(s => !s.demo)
@@ -49,10 +53,10 @@ export async function pullAll(sources: Source[], toast: (m: string, k?: 'err') =
 
 export function actionItems(go: (to: string) => void, pull: () => void): MenuItem[] {
   return [
-    { label: 'Pull my apps now', icon: 'refresh', hint: 'U', onSelect: pull },
-    { label: 'Review possible duplicates', icon: 'review', hint: 'R', onSelect: () => go('/review') },
+    { label: 'Read my apps again now', icon: 'refresh', hint: 'U', onSelect: pull },
+    { label: 'To check', icon: 'review', hint: 'R', onSelect: () => go('/review') },
     'sep',
-    { label: 'Linked apps', icon: 'layers', onSelect: () => go('/sources') },
+    { label: 'Data and sharing', icon: 'layers', onSelect: () => go('/data') },
   ]
 }
 
@@ -105,10 +109,12 @@ export default function Layout() {
         case '/': e.preventDefault(); setPalette(true); break
         case '?': e.preventDefault(); setShortcuts(true); break
         case 'h': to('/'); break
+        case 'm': to('/money'); break
+        case 'w': to('/projects'); break
         case 'c': to('/car-costs'); break
-        case 'p': to('/projects'); break
         case 't': to('/timeline'); break
         case 'r': to('/review'); break
+        case 'd': to('/data'); break
         case 'g': to('/coverage'); break
         case 'l': to('/sources'); break
         case 'u': e.preventDefault(); pull(); break
@@ -121,25 +127,31 @@ export default function Layout() {
   }) // eslint-disable-line react-hooks/exhaustive-deps
 
   const commands: PaletteCommand[] = [
-    { id: 'home', label: 'Overview', icon: 'home', hint: 'H', run: () => navigate('/') },
-    { id: 'car', label: 'Car costs', icon: 'wrench', hint: 'C', keywords: 'garage money fuel service repair vehicle', run: () => navigate('/car-costs') },
-    { id: 'projects', label: 'Project economics', icon: 'receipt', hint: 'P', keywords: 'time invoicing hours invoices clients rate', run: () => navigate('/projects') },
+    { id: 'home', label: 'Home', icon: 'home', hint: 'H', run: () => navigate('/') },
+    { id: 'money', label: 'Money', icon: 'wallet', hint: 'M', keywords: 'spending income cash flow forecast categories', run: () => navigate('/money') },
+    { id: 'unusual', label: 'Unusual spending', icon: 'zap', keywords: 'money big payments flagged', run: () => navigate('/spending') },
+    { id: 'runway', label: 'How long the money lasts', icon: 'hourglass', keywords: 'runway simulator savings', run: () => navigate('/analyses/runway') },
+    { id: 'work', label: 'Work', icon: 'receipt', hint: 'W', keywords: 'time invoicing hours invoices clients rate projects', run: () => navigate('/projects') },
+    { id: 'car', label: 'Car', icon: 'wrench', hint: 'C', keywords: 'garage money fuel service repair vehicle', run: () => navigate('/car-costs') },
+    { id: 'reports', label: 'Reports', icon: 'chart', keywords: 'analyses year places habits', run: () => navigate('/analyses') },
+    { id: 'apps', label: 'Your apps', icon: 'grid', keywords: 'views records', run: () => navigate('/views') },
     { id: 'timeline', label: 'Timeline', icon: 'activity', hint: 'T', keywords: 'everything day history', run: () => navigate('/timeline') },
-    { id: 'review', label: 'Review possible duplicates', icon: 'review', hint: 'R', keywords: 'confirm queue same separate', run: () => navigate('/review') },
-    { id: 'notebooks', label: 'Notebooks', icon: 'code', keywords: 'sql query chart analysis', run: () => navigate('/notebooks') },
-    { id: 'weekly', label: 'Weekly review', icon: 'note', keywords: 'notes summary sunday', run: () => navigate('/weekly') },
+    { id: 'review', label: 'To check', icon: 'review', hint: 'R', keywords: 'possible duplicates confirm same separate review', run: () => navigate('/review') },
+    { id: 'data', label: 'Data and sharing', icon: 'layers', hint: 'D', keywords: 'linked apps coverage sharing notebooks', run: () => navigate('/data') },
+    { id: 'sources', label: 'Linked apps', icon: 'layers', hint: 'L', keywords: 'core link export pulls', run: () => navigate('/sources') },
     { id: 'coverage', label: 'Coverage calendar', icon: 'calendar', hint: 'G', keywords: 'gaps days logging', run: () => navigate('/coverage') },
-    { id: 'sources', label: 'Linked apps and pulls', icon: 'layers', hint: 'L', keywords: 'core link export inspection what crossed', run: () => navigate('/sources') },
-    { id: 'pull', label: 'Pull my apps now', icon: 'refresh', hint: 'U', keywords: 'sync refresh import', run: pull },
+    { id: 'notebooks', label: 'Notebooks', icon: 'code', keywords: 'sql query chart', run: () => navigate('/notebooks') },
+    { id: 'weekly', label: 'Weekly note in Pocket Notes', icon: 'note', keywords: 'notes summary sunday review', run: () => navigate('/weekly') },
+    { id: 'ai', label: 'Pocket AI access', icon: 'sparkles', keywords: 'ask assistant privacy', run: () => navigate('/ai') },
+    { id: 'pull', label: 'Read my apps again now', icon: 'refresh', hint: 'U', keywords: 'pull sync refresh import', run: pull },
     { id: 'settings', label: 'Settings', icon: 'settings', hint: ',', run: () => navigate('/settings') },
-    { id: 'privacy', label: 'Settings: privacy tiers', icon: 'lock', keywords: 'tier ai private', run: () => navigate('/settings/privacy') },
-    { id: 'models', label: 'Settings: models and checks', icon: 'database', keywords: 'model check sql step', run: () => navigate('/settings/models') },
-    { id: 'storage', label: 'Settings: storage and history', icon: 'archive', keywords: 'disk cap retention snapshots changes', run: () => navigate('/settings/storage') },
+    { id: 'privacy', label: 'Settings: privacy', icon: 'lock', keywords: 'tier ai private', run: () => navigate('/settings/privacy') },
     { id: 'cats', label: 'Settings: car categories', icon: 'tag', keywords: 'money category car fuel', run: () => navigate('/settings/car') },
     { id: 'shortcuts', label: 'Keyboard shortcuts', icon: 'keyboard', hint: '?', run: () => setShortcuts(true) },
   ]
 
   return (
+    <ShellCtx.Provider value={counts}>
     <CrumbCtx.Provider value={setCrumb}>
       <div className={`app ${sidebarOpen ? 'with-sidebar' : 'no-sidebar'} ${mobile ? 'is-mobile' : ''} ${drawer ? 'drawer-mode' : ''}`}>
         {drawer && sidebarOpen && <div className="drawer-backdrop" onClick={e => { if (e.timeStamp - drawerOpenedAt.current > 400) setSidebarOpen(false) }} />}
@@ -156,10 +168,16 @@ export default function Layout() {
         {shortcuts && <ShortcutsSheet onClose={() => setShortcuts(false)} />}
       </div>
     </CrumbCtx.Provider>
+    </ShellCtx.Provider>
   )
 }
 
-const SECTION: Record<string, [string, string]> = { '': ['Overview', '/'], 'car-costs': ['Car costs', '/car-costs'], projects: ['Project economics', '/projects'], timeline: ['Timeline', '/timeline'], review: ['Review', '/review'], coverage: ['Coverage', '/coverage'], sources: ['Linked apps', '/sources'] }
+const SECTION: Record<string, [string, string]> = {
+  '': ['Home', '/'], money: ['Money', '/money'], 'cash-flow': ['Money', '/money'], spending: ['Money', '/money'], projects: ['Work', '/projects'], 'car-costs': ['Car', '/car-costs'],
+  analyses: ['Reports', '/analyses'], views: ['Your apps', '/views'], apps: ['Your apps', '/views'], timeline: ['Timeline', '/timeline'], review: ['To check', '/review'],
+  data: ['Data and sharing', '/data'], sources: ['Data and sharing', '/data'], coverage: ['Data and sharing', '/data'], matches: ['Data and sharing', '/data'], notebooks: ['Data and sharing', '/data'],
+  weekly: ['Data and sharing', '/data'], outputs: ['Data and sharing', '/data'], ai: ['Data and sharing', '/data'], homelab: ['Homelab', '/homelab'],
+}
 
 function TopBar({ onMenu, onPalette, mobile, compact, sidebarOpen, crumb }: { onMenu: () => void; onPalette: () => void; mobile: boolean; compact: boolean; sidebarOpen: boolean; crumb: string }) {
   const { user, themeMode, setThemeMode, status, setUser } = useApp()

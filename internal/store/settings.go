@@ -15,7 +15,8 @@ var boxKeys = map[string]bool{"title": true, "setup_complete": true}
 // defaults returns the settings a person starts with.
 func (s *Store) defaults() Settings {
 	return Settings{Title: DefaultTitle, DateFormat: "auto", TimeFormat: "auto", WeekStart: 1,
-		NightlyPull: true, CarCategories: []int64{}, NotifyFormat: "apprise"}
+		NightlyPull: true, CarCategories: []int64{}, NotifyFormat: "apprise",
+		UnusualSkipCategories: []string{}, UnusualSkipPayees: []string{}}
 }
 
 // Every setting is stored as its JSON value under its JSON name, so adding a

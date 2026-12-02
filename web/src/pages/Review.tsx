@@ -71,8 +71,8 @@ export default function Review() {
   return (
     <div className="stack loose">
       <div className="home-head"><div className="grow">
-        <h2 className="home-title">Review</h2>
-        <p className="muted">Two records that look the same (same day, same amount or length) but share no id could be one thing or two. Until you decide, they are shown beside the totals, never in them.</p>
+        <h2 className="home-title">To check</h2>
+        <p className="muted">These look like the same thing entered twice: same day, same amount (or the same length of work), but not linked. Say whether each is one thing or two. Until you do, the second one is shown beside the totals, never added in.</p>
       </div></div>
       <QualityPanel onDone={reload} />
       <div className="callout info"><Icon name="users" size={15} /><span className="grow">The same place, person or thing in two apps (a café in Places and Money, a person in Contacts and Mail) is confirmed under <Link to="/matches">Places, people and things</Link>.</span></div>

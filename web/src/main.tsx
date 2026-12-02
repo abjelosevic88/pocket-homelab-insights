@@ -35,6 +35,7 @@ import TablesOutput from './pages/TablesOutput'
 import FlowsOutput from './pages/FlowsOutput'
 import Runway from './pages/Runway'
 import Experiments from './pages/Experiments'
+import Data from './pages/Data'
 
 function Gate({ children }: { children: React.ReactNode }) {
   const { status, user } = useApp()
@@ -55,7 +56,9 @@ function App() {
         <Route path="/" element={<Home />} />
         <Route path="/car-costs" element={<CarCosts />} />
         <Route path="/projects" element={<Projects />} />
+        <Route path="/money" element={<CashFlow />} />
         <Route path="/cash-flow" element={<CashFlow />} />
+        <Route path="/data" element={<Data />} />
         <Route path="/spending" element={<Spending />} />
         <Route path="/views" element={<Views />} />
         <Route path="/apps/:app" element={<AppView />} />

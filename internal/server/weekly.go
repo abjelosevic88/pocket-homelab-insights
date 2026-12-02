@@ -332,7 +332,7 @@ func (s *Server) buildWeekly(ctx context.Context, u *store.User, o *store.Output
 					}
 				}
 			}
-			res := spend.Find(c, from, end, days, s.now(), spendLinks(ms))
+			res := spend.Find(c, from, end, days, s.now(), spendLinks(ms), s.unusualSkip(ctx, u.ID))
 			cur := ms.meta["money"].HomeCurrency
 			var lines []string
 			for i, it := range res.Items {
