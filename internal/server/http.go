@@ -88,6 +88,7 @@ func (s *Server) Router() http.Handler {
 			r.Get("/views/app/{app}", s.handleAppView)
 			r.Get("/views/cash-flow", s.handleCashFlow)
 			r.Get("/analyses", s.handleAnalyses)
+			r.Get("/analyses/runway/simulate", s.handleRunwaySimulate)
 			r.Get("/analyses/{id}", s.handleAnalysis)
 			r.Get("/analyses/{id}/settings", s.handleAnalysisSettings)
 			r.Put("/analyses/{id}/settings", s.handleAnalysisSettings)
