@@ -402,6 +402,11 @@ func emptyText(table string) string {
 		return "the linked apps have no dated records"
 	case "money_flow":
 		return "Money has no income or expenses that count"
+	case "notes_shown_again":
+		return "Pocket Notes does not yet send which notes it showed you again (its On this day card) or which it held back, so there is nothing to compare"
+	}
+	if strings.HasPrefix(table, "an_") {
+		return "the apps it reads hold nothing it can use yet"
 	}
 	return table + " is empty"
 }
