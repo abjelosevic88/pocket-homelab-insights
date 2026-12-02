@@ -22,6 +22,7 @@ export function Sidebar({ onNavigate, counts, onPull }: { onNavigate: () => void
     { to: '/review', label: 'Review', icon: 'review', count: counts?.pending ? String(counts.pending) : undefined },
     { to: '/matches', label: 'Places, people, things', icon: 'users' },
     { to: '/weekly', label: 'Weekly review', icon: 'note' },
+    { to: '/outputs/tables', label: 'Into Pocket Tables', icon: 'share' },
     { to: '/coverage', label: 'Coverage', icon: 'calendar' },
     { to: '/sources', label: 'Linked apps', icon: 'layers' },
     { to: '/ai', label: 'Pocket AI', icon: 'sparkles' },

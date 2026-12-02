@@ -87,7 +87,7 @@ func newFakeIdP(t *testing.T) *fakeIdP {
 
 func testConfig(dir string) *config.Config {
 	return &config.Config{DataDir: dir, DBPath: dir + "/t.db", LakeDir: dir + "/lake", AuthMode: "local", SessionTTL: time.Hour, UserAgent: "test", RetainDays: 30, RetainMonths: 24, ChangeDays: 400, DiskCap: 1 << 30,
-		ChangeFeed: true, FeedFullDays: 7}
+		ChangeFeed: true, FeedFullDays: 7, PythonURL: "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/", PythonTimeout: time.Minute}
 }
 
 func openTestStore(t *testing.T, cfg *config.Config) *store.Store {

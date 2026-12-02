@@ -92,6 +92,7 @@ func linkUses() []core.Use {
 		out = append(out, core.Use{App: a.slug, Scopes: []string{a.scope()}, Reason: a.reason})
 	}
 	out = append(out, core.Use{App: destNotes, Scopes: []string{core.ScopeCapture}, Reason: "Write your weekly review into Pocket Notes once a week (only after you approve it in Insights, and only Tier A data)"})
+	out = append(out, core.Use{App: destTables, Scopes: []string{scopePublish}, Reason: "Keep the analyses you choose in a base of their own in Pocket Tables, to see them on your phone (only after you approve them in Insights, and only Tier A data)"})
 	return out
 }
 
@@ -244,6 +245,7 @@ func (s *Server) revokeLocked(ctx context.Context, uid int64, app, why string) {
 		a, _ := sourceBySlug(app)
 		s.notice(ctx, uid, app, "revoked", fmt.Sprintf("The link to %s is off (%s). Insights deleted everything it held from %s: %d snapshot(s) and their cached results. %s", a.name, why, a.name, len(snaps), s.sentElsewhere(ctx, uid, app)))
 		s.log.Info("link off: data deleted", "user", uid, "app", app, "snapshots", len(snaps))
+		go s.removeTablesRowsWith(uid, app)
 	}
 }
 
@@ -255,6 +257,26 @@ func (s *Server) sentElsewhere(ctx context.Context, uid int64, app string) strin
 		return "Insights has not written anything with data from it into other apps, so there is nothing to delete elsewhere."
 	}
 	var parts []string
+	notes, tables := 0, 0
+	for _, x := range sent {
+		if x.DestApp == destTables {
+			tables++
+		}
+	}
+	var keep []store.Send
+	for _, x := range sent {
+		if x.DestApp != destTables {
+			keep = append(keep, x)
+		}
+	}
+	sent = keep
+	notes = len(sent)
+	if notes == 0 {
+		if tables > 0 {
+			return "Insights had kept analyses with data from it in Pocket Tables; it removes those rows there now."
+		}
+		return "Insights has not written anything with data from it into other apps, so there is nothing to delete elsewhere."
+	}
 	for i, x := range sent {
 		if i == 20 {
 			parts = append(parts, fmt.Sprintf("and %d more", len(sent)-20))
@@ -266,12 +288,19 @@ func (s *Server) sentElsewhere(ctx context.Context, uid int64, app string) strin
 		}
 		parts = append(parts, p)
 	}
-	return fmt.Sprintf("Insights had written %d %s with data from it into other apps; they stay there until you delete them: %s.", len(sent), plural(len(sent), "note", "notes"), strings.Join(parts, "; "))
+	out := fmt.Sprintf("Insights had written %d %s with data from it into other apps; they stay there until you delete them: %s.", len(sent), plural(len(sent), "note", "notes"), strings.Join(parts, "; "))
+	if tables > 0 {
+		out += " The analyses it kept in Pocket Tables with that data are removed there now."
+	}
+	return out
 }
 
 func appNameOr(slug string) string {
 	if slug == destNotes {
 		return "Pocket Notes"
+	}
+	if slug == destTables {
+		return "Pocket Tables"
 	}
 	return appName(slug)
 }

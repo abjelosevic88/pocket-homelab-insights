@@ -20,6 +20,8 @@ Environment variables; every one has a default. Personal settings (nightly pulls
 | `NOTEBOOK_TIMEOUT` | `20s` | Time limit of one notebook cell (1s–10m) |
 | `NOTEBOOK_MEMORY` | `256MB` | Memory limit of one notebook cell's engine (two cells run at a time) |
 | `NOTEBOOK_MAX_ROWS` | `1000` | Rows a notebook cell sends back |
+| `PYODIDE_URL` | `https://cdn.jsdelivr.net/pyodide/v314.0.8/full/` | Where the browser loads Python (Pyodide, with pandas, NumPy and scikit-learn) for Python cells in notebooks; a folder URL ending in `/`, or `off` to switch Python cells off. Only the Python worker may reach this address (its script is served with a policy that allows nothing else). |
+| `PYTHON_TIMEOUT` | `60s` | How long a Python cell may run in the browser before its worker is stopped (5s–10m). |
 | `MAX_BODY_BYTES` | `67108864` | Largest JSON request |
 | `TZ` | – | Time zone for dates and the pull window |
 | `AUTH_MODE` | `local` | `local` (accounts), `proxy` (trust `AUTH_PROXY_HEADER`/`AUTH_PROXY_EMAIL_HEADER`), `none` |

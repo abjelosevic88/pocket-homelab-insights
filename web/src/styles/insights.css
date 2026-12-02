@@ -394,3 +394,5 @@ button.kpi:hover { border-color: var(--accent); }
   .wide-table thead, .wide-table .wt-cell { display: none; }
   .wide-table .wt-phone { display: block; }
 }
+.nb-stdout { background: var(--hover); border-radius: 6px; padding: 8px 10px; margin: 6px 0 0; max-height: 320px; overflow: auto; white-space: pre-wrap; }
+.nb-pyerr { margin: 0; white-space: pre-wrap; max-height: 260px; overflow: auto; }

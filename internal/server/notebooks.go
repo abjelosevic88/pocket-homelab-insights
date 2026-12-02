@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -152,7 +153,8 @@ func (s *Server) handleNotebookTables(w http.ResponseWriter, r *http.Request) {
 	})
 	d, lim := s.nbLimits()
 	writeJSON(w, http.StatusOK, map[string]any{"available": true, "tables": out, "blocked": nonNil(ms.blocked), "sources": ms.stamps,
-		"built_at": ms.run.FinishedAt, "limits": map[string]any{"seconds": int(d.Seconds()), "memory": lim.Memory, "rows": lim.MaxRows}})
+		"built_at": ms.run.FinishedAt, "limits": map[string]any{"seconds": int(d.Seconds()), "memory": lim.Memory, "rows": lim.MaxRows},
+		"python": s.pythonInfo()})
 }
 
 // POST /notebooks/query {sql}: one SELECT, in the person's sandbox.
@@ -275,14 +277,18 @@ func checkNotebook(n *store.Notebook) error {
 			return errors.New("a cell is too long")
 		}
 		switch c.Type {
-		case "sql", "text":
-		case "chart":
+		case "sql", "text", "chart", "python":
 		default:
-			return errors.New("a cell is sql, chart or text")
+			return errors.New("a cell is sql, python, chart or text")
 		}
 	}
 	for i := range n.Cells {
 		c := &n.Cells[i]
+		if c.Type != "python" {
+			c.Input = ""
+		} else if c.Input != "" && ids[c.Input] != "sql" {
+			return errors.New("a Python cell reads the result of a SQL cell in the same notebook")
+		}
 		if c.Type != "chart" {
 			c.Chart = nil
 			continue
@@ -298,8 +304,8 @@ func checkNotebook(n *store.Notebook) error {
 		default:
 			return errors.New("a chart is bar, line, hbar or scatter")
 		}
-		if ch.Cell != "" && ids[ch.Cell] != "sql" {
-			return errors.New("a chart draws the result of a SQL cell in the same notebook")
+		if ch.Cell != "" && ids[ch.Cell] != "sql" && ids[ch.Cell] != "python" {
+			return errors.New("a chart draws the result of a SQL or Python cell in the same notebook")
 		}
 		if len(ch.X) > 200 || len(ch.Y) > 200 || len(ch.Y2) > 200 {
 			return errors.New("a chart's column name is too long")
@@ -436,4 +442,26 @@ func (s *Server) exampleNotebook(ctx context.Context, u *store.User) store.Noteb
 		sqlc("per_month", "SELECT substr(date, 1, 7) AS month, count(DISTINCT group_key) AS things\nFROM timeline\nGROUP BY 1\nORDER BY 1"),
 		chart("per_month_chart", "per_month", "line", "month", "things"),
 	}}
+}
+
+// pythonInfo is what the browser needs for Python cells: where Pyodide
+// comes from and how long a cell may run ("" url = Python cells are off).
+func (s *Server) pythonInfo() map[string]any {
+	if s.cfg.PythonURL == "off" {
+		return map[string]any{"url": ""}
+	}
+	return map[string]any{"url": s.cfg.PythonURL, "seconds": int(s.cfg.PythonTimeout.Seconds())}
+}
+
+// pythonWorkerCSP is the policy the Python worker's script is served with:
+// it may load Pyodide and its packages from PYODIDE_URL's origin and run
+// WebAssembly, and reach nothing else (a cell's code cannot send the data
+// it was given anywhere; the worker also takes fetch and the like away
+// while a cell runs).
+func (s *Server) pythonWorkerCSP() string {
+	origin := ""
+	if u, err := url.Parse(s.cfg.PythonURL); err == nil && s.cfg.PythonURL != "off" {
+		origin = " " + u.Scheme + "://" + u.Host
+	}
+	return "default-src 'none'; script-src 'self'" + origin + " 'unsafe-eval' 'wasm-unsafe-eval'; connect-src 'self'" + origin
 }

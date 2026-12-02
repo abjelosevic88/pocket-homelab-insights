@@ -1,5 +1,6 @@
 // One notebook: SQL cells run on the server in your own read-only sandbox,
-// chart cells draw a SQL cell's result, text cells explain. Saved as you
+// Python cells run in the browser on a SQL cell's result (as df, keeping its
+// privacy tier), chart cells draw either, text cells explain. Saved as you
 // type; results are computed again on every run (none are kept).
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -13,12 +14,13 @@ import { TierBadge } from '../components/Readiness'
 import { useCrumb } from '../components/Layout'
 import { Confirm, Loading, Segmented, useToast } from '../pocket-ui/ui'
 import type { Cell, ChartSpec, NotebookT } from './Notebooks'
+import { runPython } from '../lib/python'
 
 type Col = { name: string; type: string; numeric: boolean; date?: boolean }
 type Result = { columns: Col[]; rows: unknown[][]; truncated: boolean; ms: number; reads: { tables: string[]; all: boolean }; tier: string; apps: string[] }
-type Run = { res?: Result; err?: string; busy?: boolean }
+type Run = { res?: Result; err?: string; busy?: boolean; stdout?: string; text?: string }
 type TableInfo = { name: string; rows: number; columns: Col[]; layer: string; doc: string; apps: string[]; tier: string }
-type TablesData = { available: boolean; why?: string; tables: TableInfo[]; blocked?: { app: string; name: string; why: string }[]; limits?: { seconds: number; memory: string; rows: number } }
+type TablesData = { available: boolean; why?: string; tables: TableInfo[]; blocked?: { app: string; name: string; why: string }[]; limits?: { seconds: number; memory: string; rows: number }; python?: { url: string; seconds?: number } }
 
 const newID = () => 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)
 
@@ -58,18 +60,47 @@ export default function Notebook() {
   nbRef.current = nb
   useCrumb(nb?.title)
 
-  const run = useCallback(async (cell: Cell) => {
-    if (cell.type !== 'sql' || !cell.source.trim()) return
+  const runsRef = useRef<Record<string, Run>>({})
+  runsRef.current = runs
+  const tablesRef = useRef<TablesData | null>(null)
+  tablesRef.current = tables
+  const runSQL = useCallback(async (cell: Cell): Promise<Run> => {
     setRuns(r => ({ ...r, [cell.id]: { ...r[cell.id], busy: true } }))
+    let out: Run
     try {
-      const res = await api.post<Result>(`${V1}/notebooks/query`, { sql: cell.source })
-      setRuns(r => ({ ...r, [cell.id]: { res } }))
+      out = { res: await api.post<Result>(`${V1}/notebooks/query`, { sql: cell.source }) }
+    } catch (e) {
+      out = { err: (e as Error).message }
+    }
+    setRuns(r => ({ ...r, [cell.id]: out }))
+    return out
+  }, [])
+  const run = useCallback(async (cell: Cell) => {
+    if (!cell.source.trim()) return
+    if (cell.type === 'sql') { await runSQL(cell); return }
+    if (cell.type !== 'python') return
+    const py = tablesRef.current?.python
+    if (!py?.url) { setRuns(r => ({ ...r, [cell.id]: { err: 'Python cells are switched off on this server (PYODIDE_URL=off).' } })); return }
+    setRuns(r => ({ ...r, [cell.id]: { ...r[cell.id], busy: true } }))
+    // its data: the SQL cell's result, run now when it has not been
+    let input: Run | undefined
+    const src = nbRef.current?.cells.find(c => c.id === cell.input && c.type === 'sql')
+    if (src) {
+      input = runsRef.current[src.id]
+      if (!input?.res && !input?.err) input = await runSQL(src)
+      if (input.err || !input.res) { setRuns(r => ({ ...r, [cell.id]: { err: `Its SQL cell ${src.id} failed; fix that first.` } })); return }
+    }
+    const inRes = input?.res
+    try {
+      const out = await runPython(py.url, py.seconds || 60, cell.source, inRes ? inRes.columns.map(c => c.name) : [], inRes ? inRes.rows : [], 1000)
+      const res: Result | undefined = out.table ? { columns: out.table.columns, rows: out.table.rows, truncated: out.table.truncated, ms: out.ms, reads: { tables: inRes?.reads.tables || [], all: !!inRes?.reads.all }, tier: inRes?.tier || 'A', apps: inRes?.apps || [] } : undefined
+      setRuns(r => ({ ...r, [cell.id]: { res, err: out.error, stdout: out.stdout, text: out.text } }))
     } catch (e) {
       setRuns(r => ({ ...r, [cell.id]: { err: (e as Error).message } }))
     }
-  }, [])
-  const runAll = useCallback(async (cells: Cell[]) => {
-    for (const c of cells) if (c.type === 'sql') await run(c)
+  }, [runSQL])
+  const runAll = useCallback(async (cells: Cell[], python = true) => {
+    for (const c of cells) if (c.type === 'sql' || (python && c.type === 'python')) await run(c)
   }, [run])
 
   useEffect(() => {
@@ -79,7 +110,7 @@ export default function Notebook() {
       if (!live) return
       setNb(n)
       setEditing(Object.fromEntries(n.cells.filter(c => c.type === 'text' && !c.source.trim()).map(c => [c.id, true])))
-      runAll(n.cells)
+      runAll(n.cells, false)
     }).catch(e => live && setErr((e as Error).message))
     api.get<TablesData>(`${V1}/notebooks/tables`).then(t => live && setTables(t)).catch(() => {})
     return () => { live = false }
@@ -113,8 +144,13 @@ export default function Notebook() {
   const add = (type: Cell['type'], source = '') => {
     const c: Cell = { id: newID(), type, source }
     if (type === 'chart') {
-      const sqls = nb.cells.filter(x => x.type === 'sql')
+      const sqls = nb.cells.filter(x => x.type === 'sql' || x.type === 'python')
       c.chart = { cell: sqls.length ? sqls[sqls.length - 1].id : '', kind: 'bar', x: '', y: '' }
+    }
+    if (type === 'python') {
+      const sqls = nb.cells.filter(x => x.type === 'sql')
+      c.input = sqls.length ? sqls[sqls.length - 1].id : ''
+      if (!source) c.source = '# df is the result of the SQL cell chosen above (a pandas DataFrame).\n# The last line (or a variable named result) is shown; print() works too.\ndf.describe()'
     }
     if (type === 'text') setEditing(e => ({ ...e, [c.id]: true }))
     change(n => ({ ...n, cells: [...n.cells, c] }))
@@ -122,6 +158,8 @@ export default function Notebook() {
     setTimeout(() => document.getElementById('cell-' + c.id)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50)
   }
   const sqlCells = nb.cells.filter(c => c.type === 'sql')
+  const drawable = nb.cells.filter(c => c.type === 'sql' || c.type === 'python')
+  const pyOn = !!tables?.python?.url
 
   return (
     <div className="stack loose nb">
@@ -141,10 +179,14 @@ export default function Notebook() {
       {nb.cells.map((c, i) => (
         <div key={c.id} id={'cell-' + c.id} className={`card nb-cell nb-${c.type}`}>
           <div className="nb-cell-head">
-            <span className="nb-kind">{c.type === 'sql' ? 'SQL' : c.type === 'chart' ? 'Chart' : 'Text'}</span>
-            {c.type === 'sql' && <code className="muted small">{c.id}</code>}
+            <span className="nb-kind">{c.type === 'sql' ? 'SQL' : c.type === 'python' ? 'Python' : c.type === 'chart' ? 'Chart' : 'Text'}</span>
+            {(c.type === 'sql' || c.type === 'python') && <code className="muted small">{c.id}</code>}
+            {c.type === 'python' && <label className="small muted">df = <select value={c.input || ''} onChange={e => setCell(c.id, { input: e.target.value })}>
+              <option value="">no table</option>
+              {sqlCells.map((x, k) => <option key={x.id} value={x.id}>{x.id} (SQL {k + 1})</option>)}
+            </select></label>}
             <span className="grow" />
-            {c.type === 'sql' && <button type="button" className="btn sm primary" disabled={runs[c.id]?.busy} onClick={() => run(c)} title="Run (Ctrl+Enter)"><Icon name="refresh" size={13} />{runs[c.id]?.busy ? 'Running…' : 'Run'}</button>}
+            {(c.type === 'sql' || c.type === 'python') && <button type="button" className="btn sm primary" disabled={runs[c.id]?.busy} onClick={() => run(c)} title="Run (Ctrl+Enter)"><Icon name="refresh" size={13} />{runs[c.id]?.busy ? 'Running…' : 'Run'}</button>}
             {c.type === 'text' && <button type="button" className="btn sm ghost" onClick={() => setEditing(e => ({ ...e, [c.id]: !e[c.id] }))}>{editing[c.id] ? 'Done' : 'Edit'}</button>}
             <button type="button" className="btn sm ghost icon-only" aria-label="Move up" disabled={i === 0} onClick={() => move(c.id, -1)}><Icon name="chevron-up" size={14} /></button>
             <button type="button" className="btn sm ghost icon-only" aria-label="Move down" disabled={i === nb.cells.length - 1} onClick={() => move(c.id, 1)}><Icon name="chevron-down" size={14} /></button>
@@ -156,16 +198,26 @@ export default function Notebook() {
               onKeyDown={e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); run(c) } }} />
             <ResultView run={runs[c.id]} />
           </>}
+          {c.type === 'python' && <>
+            <textarea className="nb-sql mono" spellCheck={false} value={c.source} rows={Math.min(30, Math.max(4, c.source.split('\n').length + 1))}
+              onChange={e => setCell(c.id, { source: e.target.value })}
+              onKeyDown={e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); run(c) } }} />
+            {!pyOn && tables && <p className="muted small">Python cells are switched off on this server.</p>}
+            {runs[c.id]?.busy && !runs[c.id]?.res && <p className="muted small">Running in your browser… (the first Python cell loads Python, pandas and NumPy, about 20 MB, once)</p>}
+            <PyOut run={runs[c.id]} />
+            <ResultView run={runs[c.id]?.res ? { res: runs[c.id]!.res, busy: runs[c.id]!.busy } : undefined} />
+          </>}
           {c.type === 'text' && (editing[c.id]
             ? <textarea value={c.source} rows={Math.max(3, c.source.split('\n').length + 1)} placeholder="Notes in Markdown: # heading, **bold**, - lists, [links](https://…)" onChange={e => setCell(c.id, { source: e.target.value })} />
             : <div onDoubleClick={() => setEditing(e => ({ ...e, [c.id]: true }))}>{c.source.trim() ? <Markdown text={c.source} /> : <p className="muted">Empty text cell.</p>}</div>)}
-          {c.type === 'chart' && <ChartCell spec={c.chart || { cell: '', kind: 'bar', x: '', y: '' }} sqls={sqlCells} run={c.chart?.cell ? runs[c.chart.cell] : undefined} onChange={chart => setCell(c.id, { chart })} />}
+          {c.type === 'chart' && <ChartCell spec={c.chart || { cell: '', kind: 'bar', x: '', y: '' }} sqls={drawable} run={c.chart?.cell ? runs[c.chart.cell] : undefined} onChange={chart => setCell(c.id, { chart })} />}
         </div>
       ))}
 
       <div className="row nb-add">
         <button type="button" className="btn" onClick={() => add('sql', '')}><Icon name="plus" size={14} />SQL</button>
-        <button type="button" className="btn" onClick={() => add('chart')} disabled={sqlCells.length === 0}><Icon name="chart" size={14} />Chart</button>
+        {pyOn && <button type="button" className="btn" onClick={() => add('python')} title="Python with pandas, NumPy and scikit-learn, run in your browser on a SQL cell's result"><Icon name="code" size={14} />Python</button>}
+        <button type="button" className="btn" onClick={() => add('chart')} disabled={drawable.length === 0}><Icon name="chart" size={14} />Chart</button>
         <button type="button" className="btn" onClick={() => add('text')}><Icon name="text" size={14} />Text</button>
         <span className="grow" />
         <Link to="/notebooks" className="muted small">All notebooks</Link>
@@ -175,6 +227,17 @@ export default function Notebook() {
       }} />}
     </div>
   )
+}
+
+/** What a Python cell printed, its value as text, or its error. */
+function PyOut({ run }: { run?: Run }) {
+  if (!run) return null
+  return <>
+    {run.stdout && <pre className="nb-stdout mono small">{run.stdout}</pre>}
+    {run.text && <pre className="nb-stdout mono small">{run.text}</pre>}
+    {run.err && <div className="callout danger nb-err"><Icon name="alert" size={15} /><pre className="mono small nb-pyerr">{run.err}</pre></div>}
+    {!run.busy && !run.err && !run.res && !run.text && !run.stdout && run.stdout !== undefined && <p className="muted small">Done; the last line gave nothing to show.</p>}
+  </>
 }
 
 function ResultView({ run }: { run?: Run }) {
@@ -210,9 +273,9 @@ function ChartCell({ spec, sqls, run, onChange }: { spec: ChartSpec; sqls: Cell[
   const xi = cols.findIndex(c => c.name === x), yi = cols.findIndex(c => c.name === y)
   const rows = (res?.rows || []).slice(0, 500)
   let chart: React.ReactNode = null
-  if (!spec.cell) chart = <p className="muted small">Choose the SQL cell to draw.</p>
-  else if (run?.err) chart = <p className="muted small">The SQL cell failed; fix it and run it.</p>
-  else if (!res) chart = <p className="muted small">Run the SQL cell to draw it.</p>
+  if (!spec.cell) chart = <p className="muted small">Choose the cell to draw.</p>
+  else if (run?.err) chart = <p className="muted small">That cell failed; fix it and run it.</p>
+  else if (!res) chart = <p className="muted small">Run that cell to draw it (a Python cell must give a table).</p>
   else if (xi < 0 || yi < 0) chart = <p className="muted small">The result needs a numeric column to draw.</p>
   else if (spec.kind === 'hbar') chart = <HBars items={rows.slice(0, 40).map(r => ({ label: show(r[xi]) || '(empty)', value: numOf(r[yi]) || 0 }))} />
   else if (spec.kind === 'scatter') chart = <Scatter points={rows.map(r => ({ x: numOf(r[xi]) ?? NaN, y: numOf(r[yi]) ?? NaN })).filter(p => !Number.isNaN(p.x) && !Number.isNaN(p.y))} xLabel={x} yLabel={y} height={220} />
@@ -222,7 +285,7 @@ function ChartCell({ spec, sqls, run, onChange }: { spec: ChartSpec; sqls: Cell[
       <div className="row nb-chart-ctl">
         <label className="small">Draw <select value={spec.cell} onChange={e => onChange({ ...spec, cell: e.target.value })}>
           <option value="">choose…</option>
-          {sqls.map((c, i) => <option key={c.id} value={c.id}>{c.id} (SQL {i + 1})</option>)}
+          {sqls.map((c, i) => <option key={c.id} value={c.id}>{c.id} ({c.type === 'python' ? 'Python' : 'SQL'} {i + 1})</option>)}
         </select></label>
         <Segmented size="sm" value={spec.kind} onChange={kind => onChange({ ...spec, kind })} options={[{ value: 'bar', label: 'Bars' }, { value: 'line', label: 'Line' }, { value: 'hbar', label: 'Ranking' }, { value: 'scatter', label: 'Scatter' }]} />
         {cols.length > 0 && <>

@@ -6,6 +6,7 @@ package config
 
 import (
 	"fmt"
+	"net/url"
 	"os"
 	"regexp"
 	"strconv"
@@ -63,6 +64,11 @@ type Config struct {
 	NotebookTimeout time.Duration
 	NotebookMemory  string
 	NotebookRows    int
+	// Python cells (plan stage 8) run in the browser with Pyodide, loaded
+	// from PythonURL ("off" switches Python cells off); PythonTimeout stops
+	// a cell that runs too long.
+	PythonURL     string
+	PythonTimeout time.Duration
 	// The nightly pulls are spread over this window (local time, hours).
 	PullWindowStart int
 	PullWindowHours int
@@ -195,6 +201,8 @@ func Load() (*Config, error) {
 		NotebookTimeout: envDuration("NOTEBOOK_TIMEOUT", 20*time.Second),
 		NotebookMemory:  strings.ToUpper(env("NOTEBOOK_MEMORY", "256MB")),
 		NotebookRows:    envInt("NOTEBOOK_MAX_ROWS", 1000),
+		PythonURL:       env("PYODIDE_URL", "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/"),
+		PythonTimeout:   envDuration("PYTHON_TIMEOUT", 60*time.Second),
 	}
 	if c.CoreAppURL == "" {
 		c.CoreAppURL = c.BaseURL
@@ -215,6 +223,15 @@ func Load() (*Config, error) {
 	}
 	if c.NotebookTimeout < time.Second || c.NotebookTimeout > 10*time.Minute || c.NotebookRows < 10 || c.NotebookRows > 100000 || !notebookMem.MatchString(c.NotebookMemory) {
 		return nil, fmt.Errorf("NOTEBOOK_TIMEOUT must be 1s-10m, NOTEBOOK_MAX_ROWS 10-100000 and NOTEBOOK_MEMORY like 256MB")
+	}
+	if c.PythonURL != "off" {
+		u, err := url.Parse(c.PythonURL)
+		if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" || !strings.HasSuffix(u.Path, "/") {
+			return nil, fmt.Errorf("PYODIDE_URL must be an http(s) folder URL ending in / (or off)")
+		}
+	}
+	if c.PythonTimeout < 5*time.Second || c.PythonTimeout > 10*time.Minute {
+		return nil, fmt.Errorf("PYTHON_TIMEOUT must be 5s-10m")
 	}
 	if c.FeedFullDays < 1 || c.FeedFullDays > 90 {
 		return nil, fmt.Errorf("FEED_FULL_DAYS must be 1-90")

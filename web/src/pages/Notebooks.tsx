@@ -1,5 +1,6 @@
-// Notebooks: SQL, charts and text over your own tables. The SQL runs on the
-// server, in your own read-only sandbox; the browser only draws.
+// Notebooks: SQL, Python, charts and text over your own tables. The SQL runs
+// on the server, in your own read-only sandbox; Python runs in the browser on
+// a SQL cell's result; the browser draws.
 import { Link, useNavigate } from 'react-router-dom'
 import { api, V1 } from '../lib/api'
 import { ago } from '../lib/format'
@@ -7,7 +8,7 @@ import { Icon } from '../components/icons'
 import { Empty, Loading, useAsync, useToast } from '../pocket-ui/ui'
 
 export type ChartSpec = { cell: string; kind: 'bar' | 'line' | 'hbar' | 'scatter'; x: string; y: string; y2?: string }
-export type Cell = { id: string; type: 'sql' | 'chart' | 'text'; source: string; chart?: ChartSpec }
+export type Cell = { id: string; type: 'sql' | 'chart' | 'text' | 'python'; source: string; chart?: ChartSpec; input?: string }
 export type NotebookT = { id: number; title: string; cells: Cell[]; pinned: boolean; created_at: string; updated_at: string }
 
 export default function Notebooks() {

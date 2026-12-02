@@ -12,15 +12,17 @@ import (
 // Cell is one notebook cell.
 type Cell struct {
 	ID     string `json:"id"`
-	Type   string `json:"type"`   // sql | chart | text
-	Source string `json:"source"` // the SQL, or the text (Markdown)
+	Type   string `json:"type"`   // sql | chart | text | python
+	Source string `json:"source"` // the SQL, the Python, or the text (Markdown)
+	// Input: a Python cell's data, the result of this SQL cell (as df).
+	Input string `json:"input,omitempty"`
 	// Chart draws the result of another (SQL) cell.
 	Chart *ChartSpec `json:"chart,omitempty"`
 }
 
 // ChartSpec is how a chart cell draws a SQL cell's result.
 type ChartSpec struct {
-	Cell string `json:"cell"`         // the SQL cell's id
+	Cell string `json:"cell"`         // the SQL (or Python) cell's id
 	Kind string `json:"kind"`         // bar | line | hbar | scatter
 	X    string `json:"x"`            // column for the labels / x axis
 	Y    string `json:"y"`            // numeric column
@@ -136,7 +138,9 @@ type Output struct {
 	Enabled    bool              `json:"enabled"`
 	ApprovedAt string            `json:"approved_at"`
 	NextAt     string            `json:"next_at"`
-	UserID     int64             `json:"-"`
+	// Config: the output's own settings (the analyses kept in Pocket Tables…).
+	Config json.RawMessage `json:"config"`
+	UserID int64           `json:"-"`
 }
 
 // Send is one time Insights wrote into another app (or tried to).
@@ -160,10 +164,14 @@ type Send struct {
 
 func scanOutput(row interface{ Scan(...any) error }) (*Output, error) {
 	var o Output
-	var apps string
+	var apps, cfg string
 	var en int
-	if err := row.Scan(&o.ID, &o.UserID, &o.Kind, &o.DestApp, &o.Schedule, &apps, &en, &o.ApprovedAt, &o.NextAt); err != nil {
+	if err := row.Scan(&o.ID, &o.UserID, &o.Kind, &o.DestApp, &o.Schedule, &apps, &en, &o.ApprovedAt, &o.NextAt, &cfg); err != nil {
 		return nil, notFound(err)
+	}
+	o.Config = json.RawMessage(cfg)
+	if !json.Valid(o.Config) {
+		o.Config = json.RawMessage(`{}`)
 	}
 	o.Enabled = en == 1
 	if err := json.Unmarshal([]byte(apps), &o.Apps); err != nil || o.Apps == nil {
@@ -172,7 +180,7 @@ func scanOutput(row interface{ Scan(...any) error }) (*Output, error) {
 	return &o, nil
 }
 
-const outputCols = `id, user_id, kind, dest_app, schedule, apps, enabled, approved_at, next_at`
+const outputCols = `id, user_id, kind, dest_app, schedule, apps, enabled, approved_at, next_at, config`
 
 // GetOutput reads a person's output of a kind to a destination (nil when
 // they never approved one).
@@ -189,10 +197,14 @@ func (s *Store) GetOutput(ctx context.Context, uid int64, kind, dest string) (*O
 func (s *Store) SaveOutput(ctx context.Context, uid int64, o *Output) error {
 	b, _ := json.Marshal(o.Apps)
 	o.ApprovedAt = Now()
-	_, err := s.DB.ExecContext(ctx, `INSERT INTO outputs (user_id, kind, dest_app, schedule, apps, enabled, approved_at, next_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+	cfg := string(o.Config)
+	if cfg == "" || !json.Valid(o.Config) {
+		cfg = "{}"
+	}
+	_, err := s.DB.ExecContext(ctx, `INSERT INTO outputs (user_id, kind, dest_app, schedule, apps, enabled, approved_at, next_at, config) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (user_id, kind, dest_app) DO UPDATE SET schedule = excluded.schedule, apps = excluded.apps, enabled = excluded.enabled,
-		approved_at = excluded.approved_at, next_at = excluded.next_at`,
-		uid, o.Kind, o.DestApp, o.Schedule, string(b), boolInt(o.Enabled), o.ApprovedAt, o.NextAt)
+		approved_at = excluded.approved_at, next_at = excluded.next_at, config = excluded.config`,
+		uid, o.Kind, o.DestApp, o.Schedule, string(b), boolInt(o.Enabled), o.ApprovedAt, o.NextAt, cfg)
 	if err != nil {
 		return err
 	}

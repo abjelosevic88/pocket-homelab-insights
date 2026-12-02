@@ -91,6 +91,10 @@ func (s *Server) Router() http.Handler {
 			r.Get("/analyses/{id}", s.handleAnalysis)
 			r.Get("/analyses/{id}/settings", s.handleAnalysisSettings)
 			r.Put("/analyses/{id}/settings", s.handleAnalysisSettings)
+			r.Get("/outputs/tables", s.handleTablesOutput)
+			r.Put("/outputs/tables", s.handleTablesOutputSave)
+			r.Delete("/outputs/tables", s.handleTablesOutputDelete)
+			r.Post("/outputs/tables/send", s.handleTablesOutputSend)
 			r.Get("/views/spending", s.handleSpending)
 			r.Put("/views/spending/review", s.handleMoneyReview)
 			r.Get("/timeline", s.handleTimeline)
@@ -307,6 +311,9 @@ func (s *Server) handleSPA(w http.ResponseWriter, r *http.Request) {
 		f.Close()
 		if strings.HasPrefix(path, "assets/") {
 			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		}
+		if strings.HasPrefix(path, "assets/pyworker") {
+			w.Header().Set("Content-Security-Policy", s.pythonWorkerCSP())
 		}
 		http.FileServerFS(s.webFS).ServeHTTP(w, r)
 		return

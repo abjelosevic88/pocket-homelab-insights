@@ -55,6 +55,15 @@ func parseSchedule(sch string) (time.Weekday, int, int, error) {
 	if len(parts) != 2 {
 		return 0, 0, 0, errors.New(`the schedule is a day and a time: "sun 18:00"`)
 	}
+	if parts[0] == "daily" {
+		// every day (the outputs that are not the weekly review)
+		if m := hhmm.FindStringSubmatch(parts[1]); m != nil {
+			h, _ := strconv.Atoi(m[1])
+			mi, _ := strconv.Atoi(m[2])
+			return everyDay, h, mi, nil
+		}
+		return 0, 0, 0, errors.New(`the schedule is "daily" and a time (HH:MM)`)
+	}
 	day := -1
 	for i, d := range weekdays {
 		if d == parts[0] {
@@ -79,13 +88,16 @@ func nextRun(sch string, after time.Time) time.Time {
 	after = after.Local()
 	t := time.Date(after.Year(), after.Month(), after.Day(), h, m, 0, 0, time.Local)
 	for i := 0; i < 8; i++ {
-		if t.Weekday() == day && t.After(after) {
+		if (day == everyDay || t.Weekday() == day) && t.After(after) {
 			return t
 		}
 		t = t.AddDate(0, 0, 1)
 	}
 	return t
 }
+
+// everyDay is the weekday of a "daily HH:MM" schedule.
+const everyDay = time.Weekday(-1)
 
 func utcStamp(t time.Time) string { return t.UTC().Format(time.RFC3339) }
 
@@ -607,8 +619,16 @@ func (s *Server) runOutputs(ctx context.Context) {
 			_ = s.store.CacheDelete(ctx, key)
 			continue
 		}
-		c, cancel := context.WithTimeout(ctx, 3*time.Minute)
-		rec, err := s.sendWeekly(c, u, &o, end, "schedule")
+		c, cancel := context.WithTimeout(ctx, 10*time.Minute)
+		var rec *store.Send
+		switch o.Kind {
+		case outTables:
+			rec, err = s.sendTables(c, u, &o, end, "schedule")
+		case outWeekly:
+			rec, err = s.sendWeekly(c, u, &o, end, "schedule")
+		default:
+			rec, err = s.sendOther(c, u, &o, end, "schedule")
+		}
 		cancel()
 		if err == nil && rec.State != "failed" {
 			if rec.State == "skipped" {
@@ -701,7 +721,10 @@ func (s *Server) handleWeeklySave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sch := strings.ToLower(strings.TrimSpace(in.Day)) + " " + strings.TrimSpace(in.Time)
-	if _, _, _, err := parseSchedule(sch); err != nil {
+	if day, _, _, err := parseSchedule(sch); err != nil || day == everyDay {
+		if err == nil {
+			err = errors.New("the weekly review is written once a week: choose a day")
+		}
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
