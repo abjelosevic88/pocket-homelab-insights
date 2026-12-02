@@ -36,6 +36,9 @@ type fakeCore struct {
 	adminOn  map[string]bool
 	coreRep  *core.HomelabReport
 	homelabN int // reads of Core's homelab answer
+	// a refusal other than off_person for a link that is not on, email/app
+	// (needs_confirmation: no admin grant for move:export, Core 0.59.0)
+	state map[string]string
 }
 
 func (f *fakeCore) setAdmin(email, source string, on bool) {
@@ -108,6 +111,9 @@ func (f *fakeCore) ActAs(ctx context.Context, email, target string, scopes ...st
 		return nil, &core.LinkError{Reason: "not_declared", Message: "scope"}
 	}
 	if !f.on[email+"/"+target] {
+		if r := f.state[email+"/"+target]; r != "" {
+			return nil, &core.LinkError{Reason: r, Message: r}
+		}
 		return nil, &core.LinkError{Reason: "off_person", Message: "off"}
 	}
 	return &core.LinkToken{AccessToken: "pcx_" + target, URL: f.urls[target], PublicURL: "https://" + target + ".test", App: target}, nil
@@ -133,6 +139,9 @@ func (f *fakeCore) LinkStatus(ctx context.Context, email, target string) ([]core
 	st := "on"
 	if !on {
 		st = "off_person"
+		if r := f.state[email+"/"+target]; r != "" {
+			st = r
+		}
 	}
 	a, _ := sourceBySlug(target)
 	scope := a.scope()

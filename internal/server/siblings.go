@@ -148,6 +148,11 @@ func (s *Server) grantFor(ctx context.Context, u *store.User, app string) (grant
 			if l.On {
 				return grantOn, ""
 			}
+			if l.State == "needs_confirmation" {
+				// an admin's grant for bulk reads is missing (Core 0.59.0): the
+				// person never switched anything off, so hide but delete nothing
+				return grantUnknown, "an admin has to confirm Insights' nightly read of " + a.name + " in Pocket Core (Links → Bulk export and import)"
+			}
 			return grantOff, linkText(app, l.State)
 		}
 	}

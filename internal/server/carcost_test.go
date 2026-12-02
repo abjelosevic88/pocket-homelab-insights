@@ -568,3 +568,30 @@ func copyDir(t *testing.T, src, dst string) {
 		t.Fatal(err)
 	}
 }
+
+// Core 0.59.0 asks an admin to confirm bulk reads (move:export). A missing
+// grant is not the person switching Insights off: the app's data is hidden
+// until the grant is back, and nothing is deleted.
+func TestNeedsConfirmationKeepsData(t *testing.T) {
+	h := newHarness(t)
+	seedCar(h, ana)
+	pullBoth(t, h, ana)
+	before := len(mustSnaps(t, h, "money"))
+	if before == 0 {
+		t.Fatal("no Money snapshot to keep")
+	}
+	h.core.mu.Lock()
+	h.core.on[ana+"/money"] = false
+	h.core.state = map[string]string{ana + "/money": "needs_confirmation"}
+	h.core.mu.Unlock()
+	if out := h.view(ana); out["available"] != false {
+		t.Fatalf("view shown without the admin's grant")
+	}
+	if n := len(mustSnaps(t, h, "money")); n != before {
+		t.Fatalf("a missing grant deleted Money snapshots: %d → %d", before, n)
+	}
+	h.core.set(ana, "money", true)
+	if out := h.view(ana); out["available"] != true {
+		t.Fatalf("view not back with the grant: %+v", out)
+	}
+}
