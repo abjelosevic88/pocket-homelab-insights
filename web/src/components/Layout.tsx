@@ -56,7 +56,7 @@ export function actionItems(go: (to: string) => void, pull: () => void): MenuIte
     { label: 'Read my apps again now', icon: 'refresh', hint: 'U', onSelect: pull },
     { label: 'To check', icon: 'review', hint: 'R', onSelect: () => go('/review') },
     'sep',
-    { label: 'Data and sharing', icon: 'layers', onSelect: () => go('/data') },
+    { label: 'Linked apps', icon: 'layers', onSelect: () => go('/sources') },
   ]
 }
 
@@ -175,8 +175,8 @@ export default function Layout() {
 const SECTION: Record<string, [string, string]> = {
   '': ['Home', '/'], money: ['Money', '/money'], 'cash-flow': ['Money', '/money'], spending: ['Money', '/money'], projects: ['Work', '/projects'], 'car-costs': ['Car', '/car-costs'],
   analyses: ['Reports', '/analyses'], views: ['Your apps', '/views'], apps: ['Your apps', '/views'], timeline: ['Timeline', '/timeline'], review: ['To check', '/review'],
-  data: ['Data and sharing', '/data'], sources: ['Data and sharing', '/data'], coverage: ['Data and sharing', '/data'], matches: ['Data and sharing', '/data'], notebooks: ['Data and sharing', '/data'],
-  weekly: ['Data and sharing', '/data'], outputs: ['Data and sharing', '/data'], ai: ['Data and sharing', '/data'], homelab: ['Homelab', '/homelab'],
+  data: ['Data and sharing', '/data'], sources: ['Linked apps', '/sources'], coverage: ['Coverage', '/coverage'], matches: ['Places, people, things', '/matches'], notebooks: ['Notebooks', '/notebooks'],
+  weekly: ['Weekly note', '/weekly'], outputs: ['Sharing', '/outputs/tables'], ai: ['Pocket AI', '/ai'], homelab: ['Homelab', '/homelab'],
 }
 
 function TopBar({ onMenu, onPalette, mobile, compact, sidebarOpen, crumb }: { onMenu: () => void; onPalette: () => void; mobile: boolean; compact: boolean; sidebarOpen: boolean; crumb: string }) {

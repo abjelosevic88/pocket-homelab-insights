@@ -13,7 +13,7 @@
 
 ## What you see
 
-The menu has seven pages: **Home** (last month in sentences: what you spent and received against a usual month, where it went, a few payments worth a look, work and the car), **Money** (any month by category, money in and out by month, unusual payments, what to expect), **Work** (hours, invoices, what is unpaid), **Car**, **Reports** (the cross-app analyses your linked apps can answer), **Your apps** (one page per app with records) and **Timeline**. **To check** shows up only when something may have been entered twice. How Insights gets and shares data (linked apps, coverage, Pocket AI, the weekly note, Tables, Flows, notebooks, Homelab) is under **Data and sharing**.
+The menu has seven pages: **Home** (last month in sentences: what you spent and received against a usual month, where it went, a few payments worth a look, work and the car), **Money** (any month by category, money in and out by month, unusual payments, what to expect), **Work** (hours, invoices, what is unpaid), **Car**, **Reports** (the cross-app analyses your linked apps can answer), **Your apps** (one page per app with records) and **Timeline**. Below them the sidebar lists your data (linked apps, **To check** with what may have been entered twice, coverage, places, people and things), what is shared out (Pocket AI, the weekly note, Tables, Flows) and tools for digging deeper (notebooks, self-experiments, Homelab for admins).
 
 A payment that is normal for you (rent, taxes, a catch-all category, money to family) can be marked **Not unusual**, for that payee or the whole category, and is not flagged again (Settings keeps the list; each entry can be taken back on the Unusual spending page).
 
@@ -88,6 +88,6 @@ Development: `make run` (demo data, no login), `make test` (Go with cgo, plus th
 
 ## Status
 
-Every stage of the plan (0 to 9) is built: the cgo amd64 image with DuckDB and the Core link; car costs (Garage + Money, counted once) with sync states, the coverage calendar, revocation and deletion clean-up and the restore gate; built-in models, counting rules and privacy tiers; project economics; the cash-flow forecast and unusual spending; Pocket AI tools; notebooks and the weekly note; the change feed; 30 more apps through `pocket:records` and fuzzy links; the wider reports; and the admins' Homelab view. Version 0.10 rebuilt the screens around plain answers (Home, Money, Work, Car) and moved the workings under Data and sharing. The stage notes are in [docs](docs/).
+Every stage of the plan (0 to 9) is built: the cgo amd64 image with DuckDB and the Core link; car costs (Garage + Money, counted once) with sync states, the coverage calendar, revocation and deletion clean-up and the restore gate; built-in models, counting rules and privacy tiers; project economics; the cash-flow forecast and unusual spending; Pocket AI tools; notebooks and the weekly note; the change feed; 30 more apps through `pocket:records` and fuzzy links; the wider reports; and the admins' Homelab view. Version 0.10 rebuilt the screens around plain answers (Home, Money, Work, Car) with the workings listed under small headings below them. The stage notes are in [docs](docs/).
 
 MIT licensed.
