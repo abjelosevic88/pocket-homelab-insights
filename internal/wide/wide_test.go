@@ -128,3 +128,70 @@ func TestPlacesFixture(t *testing.T) {
 		}
 	}
 }
+
+// rerun builds an analysis's steps again on conn, after a test replaced
+// some source tables with rows of its own (CREATE OR REPLACE TEMP TABLE
+// <table> AS SELECT …, keeping the columns of /tmp schemas or
+// intake.Schemas[table].DDL()). It returns the result table's rows.
+func rerun(t *testing.T, conn *sql.Conn, id string) []map[string]any {
+	t.Helper()
+	ctx := context.Background()
+	a, ok := wide.ByID(id)
+	if !ok {
+		t.Fatalf("no analysis %s", id)
+	}
+	for _, st := range a.Steps {
+		var err error
+		if st.Go != nil {
+			err = st.Go(ctx, conn)
+		} else {
+			_, err = conn.ExecContext(ctx, `CREATE OR REPLACE TEMP TABLE `+st.Name+` AS `+st.SQL)
+		}
+		if err != nil {
+			t.Fatalf("%s: %v", st.Name, err)
+		}
+	}
+	return rowsOf(t, conn, `SELECT * FROM `+a.Table()+func() string {
+		if a.Sort != "" {
+			return ` ORDER BY ` + a.Sort
+		}
+		return ""
+	}())
+}
+
+// exec runs SQL on the test's connection.
+func exec(t *testing.T, conn *sql.Conn, q string) {
+	t.Helper()
+	if _, err := conn.ExecContext(context.Background(), q); err != nil {
+		t.Fatalf("%v\n%s", err, q)
+	}
+}
+
+// Places with rows of the test's own: three stays at one place long ago
+// and four at another lately give one lapsed and one frequent stop.
+func TestPlacesRules(t *testing.T) {
+	_, conn := fixtureRun(t, nil)
+	exec(t, conn, `CREATE OR REPLACE TEMP TABLE movement_visits AS SELECT * FROM (VALUES
+  ('movement','visit:1','2025-01-01','/timeline/2025-01-01',1,'Old café','Town','XX','','',60,'confirmed',false),
+  ('movement','visit:2','2025-01-08','/timeline/2025-01-08',1,'Old café','Town','XX','','',60,'confirmed',false),
+  ('movement','visit:3','2025-01-15','/timeline/2025-01-15',1,'Old café','Town','XX','','',60,'confirmed',false),
+  ('movement','visit:4','2026-06-01','/timeline/2026-06-01',2,'Gym','Town','XX','','',90,'confirmed',false),
+  ('movement','visit:5','2026-06-03','/timeline/2026-06-03',2,'Gym','Town','XX','','',90,'confirmed',false),
+  ('movement','visit:6','2026-06-05','/timeline/2026-06-05',2,'Gym','Town','XX','','',90,'confirmed',false),
+  ('movement','visit:7','2026-06-07','/timeline/2026-06-07',2,'Gym','Other','XX','','',30,'confirmed',false)
+) v(app, record_id, date, path, place_id, place, city, country, started_at, ended_at, minutes, status, manual)`)
+	rows := rerun(t, conn, "frequent-stops")
+	if len(rows) != 2 || rows[0]["section"] != "frequent" || wide.I(rows[0]["visits_12m"]) != 4 || rows[1]["section"] != "lapsed" || wide.I(rows[1]["days_since"]) < 182 {
+		t.Fatalf("%v", rows)
+	}
+	areas := rerun(t, conn, "areas")
+	got := map[string]int64{}
+	for _, r := range areas {
+		if r["section"] == "areas" {
+			got[wide.Str(r["title"])] = wide.I(r["minutes"])
+		}
+	}
+	if got["Town"] != 450 || got["Other"] != 30 {
+		t.Fatalf("%v", got)
+	}
+}
