@@ -330,19 +330,22 @@ func (s *Server) coreLoop(ctx context.Context) {
 	}
 }
 
-// manifest is what Insights tells Core about itself. It offers nothing to
-// other apps and publishes no events: it reads through the move:export
-// links it names in Uses, and writes only the weekly review, through the
-// pocket:capture link to Pocket Notes, once the person approved it. Pocket
-// AI reaches it through Core's AI tools only (ai.go).
+// manifest is what Insights tells Core about itself. It reads through the
+// links it names in Uses; it writes only what the person approved: the
+// weekly review (pocket:capture, Pocket Notes) and analyses kept in Pocket
+// Tables (tables:publish). It publishes one event, insights.day_type, so the
+// SDK offers events:read: Core hands a person's day types only to an app
+// (Pocket Flows) whose events:read link to Insights that person switched on.
+// Pocket AI reaches it through Core's AI tools only (ai.go).
 func (s *Server) manifest() core.Manifest {
 	m := core.Manifest{
 		Slug: "insights", Name: "Pocket Insights",
 		Description: "Reads your data from your other Pocket apps (only the ones you link), links records that belong together and shows views you can check against the originals. First view: what your car costs, from Garage and Money, counted once.",
 		Icon:        "/favicon.svg", Version: s.version(),
 		URL: s.cfg.CoreAppURL, PublicURL: s.cfg.BaseURL, HealthPath: "/healthz", EnvPrefix: "INSIGHTS",
-		Uses:     linkUses(),
-		Category: "Insights",
+		Uses:      linkUses(),
+		Publishes: []string{topicDayType},
+		Category:  "Insights",
 	}
 	if s.cfg.BaseURL != "" {
 		m.OIDC = &core.OIDCRequest{RedirectURIs: []string{s.oidcCallbackURL()}}

@@ -49,7 +49,7 @@ export default function FlowsOutput() {
         <span className="tile-ico lg"><Icon name="zap" size={18} /></span>
         <div className="grow">
           <h2 className="home-title">Day types for Pocket Flows</h2>
-          <p className="muted">Each morning Insights names the type of your day before ({data.types.map(t => t.label.toLowerCase()).join(', ')}) and tells Pocket Flows, where a flow can start on it (trigger <code>{data.topic}</code>). Off until you approve when and which apps it may be worked out from. Only Tier A apps can be used: Health, Mail and other Tier B or C data never reach Flows, not even as a label.</p>
+          <p className="muted">Each morning Insights names the type of your day before ({data.types.map(t => t.label.toLowerCase()).join(', ')}) and tells Pocket Flows, where a flow can start on it (trigger <code>{data.topic}</code>). Off until you approve when and which apps it may be worked out from. Only Tier A apps can be used: Health, Mail and other Tier B or C data never reach Flows, not even as a label. Pocket Core hands the day type only to Pocket Flows, and only once you switch on the link <b>Pocket Flows → Pocket Insights</b> (Read activity events) in Pocket Core.</p>
         </div>
         {o && <Switch checked={o.enabled} onChange={toggle} label={o.enabled ? 'On' : 'Off'} />}
       </div>

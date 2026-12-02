@@ -18,7 +18,9 @@ import (
 // Once a day, at a time the person chose, Insights names the type of their
 // day (a work day, meeting-heavy, travel, outdoors, rest…; package wide's
 // ClassifyDay) and publishes it on the Pocket Core bus as the event
-// insights.day_type, which Pocket Flows offers as a trigger. Nothing is
+// insights.day_type, which Pocket Flows offers as a trigger. Core hands it
+// on only to an app whose events:read link to Insights the person switched
+// on (Pocket Flows → Pocket Insights), never to anyone else. Nothing is
 // published until the person approves it: the time and the apps the day
 // type may be worked out from. Only Tier A apps can be approved, and the day
 // type sent is worked out from those apps alone (a feature of another app
