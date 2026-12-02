@@ -49,7 +49,7 @@ import (
 )
 
 // Version changes whenever a step's SQL changes, so old runs are rebuilt.
-const Version = "4.0"
+const Version = "5.0"
 
 // Check kinds.
 const (

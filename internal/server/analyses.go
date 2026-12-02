@@ -24,7 +24,7 @@ import (
 // reads, of those whose data is in this run (an app that is not linked
 // adds nothing to it).
 func wideTier(ms *modelState, chosen map[string]string, a *wide.Analysis) (string, []string) {
-	var ts, apps []string
+	ts, apps := []string{}, []string{}
 	for _, app := range model.Apps(a.Table()) {
 		if ms.has(app) {
 			ts = append(ts, tier.Of(app, chosen))

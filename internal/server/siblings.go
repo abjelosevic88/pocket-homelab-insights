@@ -257,23 +257,30 @@ func (s *Server) sentElsewhere(ctx context.Context, uid int64, app string) strin
 		return "Insights has not written anything with data from it into other apps, so there is nothing to delete elsewhere."
 	}
 	var parts []string
-	notes, tables := 0, 0
-	for _, x := range sent {
-		if x.DestApp == destTables {
-			tables++
-		}
-	}
+	notes, tables, days := 0, 0, 0
 	var keep []store.Send
 	for _, x := range sent {
-		if x.DestApp != destTables {
+		switch x.DestApp {
+		case destTables:
+			tables++
+		case destFlows:
+			days++
+		default:
 			keep = append(keep, x)
 		}
+	}
+	flowsNote := ""
+	if days > 0 {
+		flowsNote = fmt.Sprintf(" %d %s worked out partly from it went to Pocket Flows; events cannot be taken back (the flows they started are in Pocket Flows' runs).", days, plural(days, "day type", "day types"))
 	}
 	sent = keep
 	notes = len(sent)
 	if notes == 0 {
 		if tables > 0 {
-			return "Insights had kept analyses with data from it in Pocket Tables; it removes those rows there now."
+			return "Insights had kept analyses with data from it in Pocket Tables; it removes those rows there now." + flowsNote
+		}
+		if days > 0 {
+			return strings.TrimSpace(flowsNote)
 		}
 		return "Insights has not written anything with data from it into other apps, so there is nothing to delete elsewhere."
 	}
@@ -292,7 +299,7 @@ func (s *Server) sentElsewhere(ctx context.Context, uid int64, app string) strin
 	if tables > 0 {
 		out += " The analyses it kept in Pocket Tables with that data are removed there now."
 	}
-	return out
+	return out + flowsNote
 }
 
 func appNameOr(slug string) string {

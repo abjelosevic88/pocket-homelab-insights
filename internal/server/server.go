@@ -45,7 +45,8 @@ type Server struct {
 	auth *appkit.Auth[*store.User]
 
 	core    *core.Client
-	links   linker // s.core, a fake in tests
+	links   linker    // s.core, a fake in tests
+	events  publisher // s.core, a fake in tests: events on the Core bus (day types for Flows)
 	coreMu  sync.Mutex
 	coreOK  bool
 	coreErr string
@@ -96,6 +97,7 @@ func New(cfg *config.Config, st *store.Store, log *slog.Logger, webFS fs.FS) *Se
 		epoch:   map[string]int64{},
 		httpc:   newHTTPDoer(cfg.UserAgent)}
 	s.links = s.core
+	s.events = s.core
 	s.introspect, s.aiIdentity, s.now = s.core.Introspect, s.aiIdentityDefault, time.Now
 	s.lake, s.lakeErr = lake.Open(cfg.LakeDir)
 	if s.lakeErr != nil {

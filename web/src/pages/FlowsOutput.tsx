@@ -25,7 +25,7 @@ export default function FlowsOutput() {
   if (error) return <div className="callout danger"><Icon name="alert" size={15} /><span>{error}</span></div>
   if (!data) return <Loading />
   const o = data.output
-  const t0 = (o?.schedule || 'daily 21:00').split(' ')[1]
+  const t0 = (o?.schedule || 'daily 07:30').split(' ')[1]
   const pick = apps ?? (o ? Object.keys(o.apps) : data.scope.filter(s => s.tier === 'A' && s.readable).map(s => s.app))
   const tm = time ?? t0
   const changed = !o || tm !== t0 || pick.slice().sort().join() !== Object.keys(o.apps).sort().join()
@@ -49,21 +49,21 @@ export default function FlowsOutput() {
         <span className="tile-ico lg"><Icon name="zap" size={18} /></span>
         <div className="grow">
           <h2 className="home-title">Day types for Pocket Flows</h2>
-          <p className="muted">Once a day Insights names the type of your day ({data.types.map(t => t.label.toLowerCase()).join(', ')}) and tells Pocket Flows, where a flow can start on it (trigger <code>{data.topic}</code>). Off until you approve when and which apps it may be worked out from. Only Tier A apps can be used: Health, Mail and other Tier B or C data never reach Flows, not even as a label.</p>
+          <p className="muted">Each morning Insights names the type of your day before ({data.types.map(t => t.label.toLowerCase()).join(', ')}) and tells Pocket Flows, where a flow can start on it (trigger <code>{data.topic}</code>). Off until you approve when and which apps it may be worked out from. Only Tier A apps can be used: Health, Mail and other Tier B or C data never reach Flows, not even as a label.</p>
         </div>
         {o && <Switch checked={o.enabled} onChange={toggle} label={o.enabled ? 'On' : 'Off'} />}
       </div>
       {o && <div className={`callout ${o.enabled ? 'info' : ''}`}><Icon name={o.enabled ? 'check-circle' : 'info'} size={15} /><span>
         {o.enabled ? <>Approved {fmtDateTime(o.approved_at)}: every day at <b>{t0}</b>, next {o.next_at ? fmtDateTime(o.next_at) : '—'}, from {Object.keys(o.apps).map(a => data.scope.find(s => s.app === a)?.name || a).join(', ')}.</> : <>Switched off. Your approval is kept; switching it on again does not widen it.</>}
-      </span>{o.enabled && <button type="button" className="btn primary sm" disabled={busy} onClick={sendNow}>Send today's now</button>}</div>}
+      </span>{o.enabled && <button type="button" className="btn primary sm" disabled={busy} onClick={sendNow}>Send yesterday's now</button>}</div>}
 
-      <Card title="Today, as it would be sent" sub={p.error ? p.error : `${p.date}: worked out from ${p.apps.length ? p.apps.map(a => data.scope.find(s => s.app === a)?.name || a).join(', ') : 'nothing yet'}`} actions={<TierBadge tier="A" />}>
+      <Card title="Yesterday, as it would be sent" sub={p.error ? p.error : `${p.date}: worked out from ${p.apps.length ? p.apps.map(a => data.scope.find(s => s.app === a)?.name || a).join(', ') : 'nothing yet'}`} actions={<TierBadge tier="A" />}>
         {p.error ? null : <div className="stack tight"><div><b>{p.label}</b></div>{p.reasons.length > 0 && <ul className="muted small">{p.reasons.map((r, i) => <li key={i}>{r}</li>)}</ul>}<p className="muted small">The same day with every app, Tier C included, is on <Link to="/analyses/day-types">Day types</Link> (it stays here).</p></div>}
       </Card>
 
       <Card title={o ? 'Your approval' : 'Approve'} sub="When, and which apps the day type may be worked out from.">
         <div className="stack">
-          <div className="row wrap"><span className="small">Every day at</span><input type="time" value={tm} onChange={e => setTime(e.target.value)} style={{ width: 120 }} aria-label="Time" /><span className="muted small">(the type of that day so far)</span></div>
+          <div className="row wrap"><span className="small">Every day at</span><input type="time" value={tm} onChange={e => setTime(e.target.value)} style={{ width: 120 }} aria-label="Time" /><span className="muted small">(the type of the day before: by morning all its records are in)</span></div>
           <div className="stack tight">{data.scope.map(s => {
             const off = s.tier !== 'A'
             return (

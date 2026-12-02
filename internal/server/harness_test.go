@@ -28,6 +28,24 @@ type fakeCore struct {
 	// notes kept through pocket:capture (the weekly review), by request id
 	notes    map[string]core.CaptureInput
 	notesErr error
+	// events published on the bus (day types for Flows)
+	events []fakeEvent
+}
+
+type fakeEvent struct {
+	Topic, Subject string
+	Payload        map[string]any
+}
+
+func (f *fakeCore) Publish(ctx context.Context, topic, subject string, payload any) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.down {
+		return fmt.Errorf("connection refused")
+	}
+	p, _ := payload.(map[string]any)
+	f.events = append(f.events, fakeEvent{topic, subject, p})
+	return nil
 }
 
 func newFakeCore() *fakeCore {
@@ -335,6 +353,7 @@ func startHarness(t *testing.T, dir string, fc *fakeCore, fa *fakeApps, prev *ha
 		fc.urls[app] = srv.URL
 	}
 	s.links = fc
+	s.events = fc
 	h := &harness{t: t, dir: dir, cfg: cfg, st: st, s: s, h: s.Router(), core: fc, apps: fa, tok: map[string]string{}, user: map[string]*store.User{}}
 	t.Cleanup(func() { s.Close(); st.Close() })
 	if prev != nil {
