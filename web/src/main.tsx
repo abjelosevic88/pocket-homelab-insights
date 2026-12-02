@@ -31,6 +31,7 @@ import Weekly from './pages/Weekly'
 import Analyses from './pages/Analyses'
 import Analysis from './pages/Analysis'
 import TablesOutput from './pages/TablesOutput'
+import Runway from './pages/Runway'
 
 function Gate({ children }: { children: React.ReactNode }) {
   const { status, user } = useApp()
@@ -67,6 +68,7 @@ function App() {
         <Route path="/weekly" element={<Weekly />} />
         <Route path="/outputs/tables" element={<TablesOutput />} />
         <Route path="/analyses" element={<Analyses />} />
+        <Route path="/analyses/runway" element={<Runway />} />
         <Route path="/analyses/:id" element={<Analysis />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

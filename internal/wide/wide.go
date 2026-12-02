@@ -213,6 +213,12 @@ func Register(a *Analysis) {
 	if len(a.Steps) == 0 || a.Steps[len(a.Steps)-1].Name != a.Table() {
 		panic("wide: " + a.ID + ": the last step must be " + a.Table())
 	}
+	if a.Apps == nil {
+		a.Apps = []string{}
+	}
+	if a.Optional == nil {
+		a.Optional = []string{}
+	}
 	for i := range a.Steps {
 		if a.Steps[i].Layer == "" {
 			a.Steps[i].Layer = "output"
