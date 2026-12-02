@@ -96,6 +96,7 @@ func (s *Server) Router() http.Handler {
 			r.Put("/outputs/tables", s.handleTablesOutputSave)
 			r.Delete("/outputs/tables", s.handleTablesOutputDelete)
 			r.Post("/outputs/tables/send", s.handleTablesOutputSend)
+			r.Route("/experiments", s.experimentRoutes)
 			r.Get("/views/spending", s.handleSpending)
 			r.Put("/views/spending/review", s.handleMoneyReview)
 			r.Get("/timeline", s.handleTimeline)
