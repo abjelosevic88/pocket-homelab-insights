@@ -84,7 +84,7 @@ func TestHomelabAdmin(t *testing.T) {
 	// Core: money went from 1.0 to 1.1 ten days ago; use per day
 	rel := daysAgo(10)
 	coreRep := &core.HomelabReport{SchemaVersion: "1", App: "core", Complete: true, Since: daysAgo(400), Until: daysAgo(0),
-		Apps: []core.HomelabApp{{Slug: "money", Name: "Pocket Money", Version: "1.1", PublicURL: "https://money.test"}, {Slug: "errors", Name: "Pocket Errors"}, {Slug: "games", Name: "Pocket Games"}},
+		Apps:   []core.HomelabApp{{Slug: "money", Name: "Pocket Money", Version: "1.1", PublicURL: "https://money.test"}, {Slug: "errors", Name: "Pocket Errors"}, {Slug: "games", Name: "Pocket Games"}},
 		Events: []core.HomelabEvent{{At: rel + "T09:00:00Z", Target: "money", Name: "1.1", Kind: "deploy", Value: 1, Detail: "from 1.0"}},
 	}
 	box := &fakeBox{rep: map[string]*core.HomelabReport{}}
