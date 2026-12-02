@@ -2,6 +2,7 @@
 
 - `pocket-insights backup [-o FILE]` (or Settings → Backup & data, admins) writes a consistent copy of the SQLite database with `VACUUM INTO`: links, sources, the record of every pull, tombstones, reviews, settings.
 - The Parquet snapshots in `DATA_DIR/lake` are copies of the person's apps. Backing them up is optional: the next pull makes them again.
+- `DATA_DIR/admin/admin.duckdb` is the admins' store (the box's numbers). It keeps history longer than the source apps do, so back it up if that history matters; after a restore, a source whose link is now off is hidden at once and deleted at the next round, and every cost shared with the admins is deleted (people share again).
 
 ## After a restore
 

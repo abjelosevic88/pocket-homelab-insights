@@ -30,6 +30,7 @@ import Notebook from './pages/Notebook'
 import Weekly from './pages/Weekly'
 import Analyses from './pages/Analyses'
 import Analysis from './pages/Analysis'
+import Homelab from './pages/Homelab'
 import TablesOutput from './pages/TablesOutput'
 import FlowsOutput from './pages/FlowsOutput'
 import Runway from './pages/Runway'
@@ -74,6 +75,7 @@ function App() {
         <Route path="/analyses/runway" element={<Runway />} />
         <Route path="/analyses/experiments" element={<Experiments />} />
         <Route path="/analyses/:id" element={<Analysis />} />
+        <Route path="/homelab" element={<Homelab />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

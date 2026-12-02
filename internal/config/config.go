@@ -22,6 +22,7 @@ type Config struct {
 	DataDir        string
 	DBPath         string
 	LakeDir        string // per person Parquet snapshots (derived from the pulls)
+	AdminDir       string // the admins' separate store (box-wide numbers, plan 4b); never inside LakeDir
 	LogLevel       string
 	LogFormat      string // text | json
 	TrustProxy     bool
@@ -155,6 +156,7 @@ func Load() (*Config, error) {
 		DataDir:        dataDir,
 		DBPath:         env("DB_PATH", dataDir+"/pocket-insights.db"),
 		LakeDir:        env("LAKE_DIR", dataDir+"/lake"),
+		AdminDir:       env("ADMIN_DIR", dataDir+"/admin"),
 		LogLevel:       strings.ToLower(env("LOG_LEVEL", "info")),
 		LogFormat:      strings.ToLower(env("LOG_FORMAT", "text")),
 		TrustProxy:     envBool("TRUST_PROXY", true),

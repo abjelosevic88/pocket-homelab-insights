@@ -17,6 +17,7 @@ import (
 
 	core "github.com/abjelosevic88/pocket-homelab-core/sdk"
 	"github.com/abjelosevic88/pocket-homelab-core/sdk/appkit"
+	"github.com/abjelosevic88/pocket-homelab-insights/internal/admin"
 	"github.com/abjelosevic88/pocket-homelab-insights/internal/config"
 	"github.com/abjelosevic88/pocket-homelab-insights/internal/lake"
 	"github.com/abjelosevic88/pocket-homelab-insights/internal/notify"
@@ -29,10 +30,14 @@ var Version = "dev"
 
 // Server holds dependencies.
 type Server struct {
-	cfg      *config.Config
-	store    *store.Store
-	lake     *lake.Lake
-	lakeErr  error
+	cfg     *config.Config
+	store   *store.Store
+	lake    *lake.Lake
+	lakeErr error
+	// admin is the admins' separate store (box-wide numbers, admin.go)
+	admin    *admin.Store
+	adminErr string
+	adminSt  adminState
 	log      *slog.Logger
 	webFS    fs.FS
 	started  time.Time
@@ -103,6 +108,7 @@ func New(cfg *config.Config, st *store.Store, log *slog.Logger, webFS fs.FS) *Se
 	if s.lakeErr != nil {
 		log.Error("lake", "err", s.lakeErr)
 	}
+	s.admin, s.adminErr = openAdmin(cfg, log)
 	s.rp, s.auth = s.newRP(), s.newAuth()
 	return s
 }
@@ -112,6 +118,9 @@ func (s *Server) Close() {
 	s.bg.Wait()
 	if s.lake != nil {
 		_ = s.lake.Close()
+	}
+	if s.admin != nil {
+		_ = s.admin.Close()
 	}
 }
 
@@ -224,6 +233,17 @@ func (s *Server) restoreCheck(ctx context.Context) bool {
 	if _, err := s.store.DB.ExecContext(ctx, `UPDATE ai_settings SET enabled = 0, updated_at = ?`, store.Now()); err != nil {
 		s.log.Error("restore gate: ai off", "err", err)
 	}
+	// Shares with the admins come back as old as the backup too: one withdrawn
+	// since would be back. Every share and the totals it sent are deleted;
+	// a person shares again if they still want to.
+	if _, err := s.store.DropAdminShares(ctx, 0); err != nil {
+		s.log.Error("restore gate: admin shares", "err", err)
+	}
+	if s.admin != nil {
+		if err := s.admin.DropCosts(ctx); err != nil {
+			s.log.Error("restore gate: admin costs", "err", err)
+		}
+	}
 	s.log.Warn("restore gate: data hidden until Pocket Core and a fresh pull confirm it", "why", why, "sources", n)
 	_ = os.Remove(marker)
 	return true
@@ -275,9 +295,11 @@ func (s *Server) janitor(ctx context.Context) {
 		case <-first.C:
 			s.compactAll(ctx)
 			s.housekeeping(ctx)
+			s.adminRound(ctx)
 		case <-hour.C:
 			s.compactAll(ctx)
 			s.housekeeping(ctx)
+			s.adminRound(ctx)
 		}
 	}
 }

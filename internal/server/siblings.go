@@ -93,7 +93,7 @@ func linkUses() []core.Use {
 	}
 	out = append(out, core.Use{App: destNotes, Scopes: []string{core.ScopeCapture}, Reason: "Write your weekly review into Pocket Notes once a week (only after you approve it in Insights, and only Tier A data)"})
 	out = append(out, core.Use{App: destTables, Scopes: []string{scopePublish}, Reason: "Keep the analyses you choose in a base of their own in Pocket Tables, to see them on your phone (only after you approve them in Insights, and only Tier A data)"})
-	return out
+	return append(out, adminUses()...)
 }
 
 // linker is what Insights needs from Pocket Core (a fake in tests).
@@ -102,6 +102,7 @@ type linker interface {
 	ActAs(ctx context.Context, email, target string, scopes ...string) (*core.LinkToken, error)
 	LinkStatus(ctx context.Context, email, target string) ([]core.LinkState, error)
 	CaptureIn(ctx context.Context, email, app string, in core.CaptureInput) (*core.CaptureResult, error)
+	Homelab(ctx context.Context, email, since string) (*core.HomelabReport, error)
 }
 
 // httpDoer fetches exports: no overall timeout (a big export streams for a
@@ -239,6 +240,9 @@ func (s *Server) revokeLocked(ctx context.Context, uid int64, app, why string) {
 	}
 	if err := s.lake.RemovePerson(uid, app); err != nil {
 		s.log.Error("revoke: lake", "user", uid, "app", app, "err", err)
+	}
+	if app == appMoney.slug {
+		s.adminForgetPerson(ctx, uid) // what they shared with the admins goes too
 	}
 	fl.Unlock()
 	if len(snaps) > 0 {

@@ -9,6 +9,7 @@ Environment variables; every one has a default. Personal settings (nightly pulls
 | `DATA_DIR` | `./data` | Database, Core token, backups, the lake |
 | `DB_PATH` | `$DATA_DIR/pocket-insights.db` | SQLite file (durable state) |
 | `LAKE_DIR` | `$DATA_DIR/lake` | Parquet snapshots per person and app (derived; the next pull makes them again) |
+| `ADMIN_DIR` | `$DATA_DIR/admin` | The admins' separate store (`admin.duckdb`: the box's own numbers for the Homelab view). Must not be inside `LAKE_DIR` |
 | `PULL_MAX_BYTES` | `268435456` | Largest export of one app in one pull (256 MB). Bigger is cut short and not kept |
 | `CHANGE_FEED` | `true` | Read an app's "only what changed" feed when it has one (Pocket SDK change feed, same `move:export` link). Off: always the full export |
 | `FEED_FULL_DAYS` | `7` | Through the feed, list everything (a complete inventory) at least this often (1-90 days) |

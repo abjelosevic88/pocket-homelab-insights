@@ -141,6 +141,14 @@ func (s *Server) Router() http.Handler {
 			r.Put("/users/{id}", s.handleUpdateUser)
 			r.Delete("/users/{id}", s.handleDeleteUser)
 
+			// the admins' homelab view (admin.go): admins of Insights, links checked on every read
+			r.Get("/admin/homelab", s.handleHomelabStatus)
+			r.Post("/admin/homelab/pull", s.handleHomelabPull)
+			r.Get("/admin/homelab/scorecard", s.handleHomelabScorecard)
+			r.Get("/admin/homelab/upkeep", s.handleHomelabUpkeep)
+			// a person's own choice to share a Money category with it
+			r.Get("/admin-share", s.handleAdminShareGet)
+			r.Put("/admin-share", s.handleAdminSharePut)
 			r.Get("/settings", s.handleGetSettings)
 			r.Put("/settings", s.handlePutSettings)
 			r.Get("/settings/system", s.handleSystemInfo)

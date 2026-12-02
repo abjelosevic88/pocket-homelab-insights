@@ -377,6 +377,7 @@ func (s *Server) handleDeleteUser(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	s.adminForgetPerson(r.Context(), id)
 	if err := s.store.DeleteUser(r.Context(), id); err != nil {
 		s.fail(w, err, "delete user")
 		return

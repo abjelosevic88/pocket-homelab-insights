@@ -9,13 +9,15 @@ import { Avatar, Confirm, CoreHint, Field, Loading, Modal, Segmented, SettingRow
 import { Icon } from '../components/icons'
 import { Select } from '../pocket-ui/Select'
 import { ShortcutsSheet } from '../components/ShortcutsSheet'
+import { ShareWithAdmins } from './Homelab'
 
-type TabId = 'general' | 'pulls' | 'car' | 'privacy' | 'models' | 'storage' | 'notifications' | 'profile' | 'people' | 'tokens' | 'data' | 'about'
+type TabId = 'general' | 'pulls' | 'car' | 'share' | 'privacy' | 'models' | 'storage' | 'notifications' | 'profile' | 'people' | 'tokens' | 'data' | 'about'
 
 const TABS: { id: TabId; label: string; icon: string; sub: string }[] = [
   { id: 'general', label: 'General', icon: 'sliders', sub: 'The name of this box, and how dates and times look.' },
   { id: 'pulls', label: 'Pulls', icon: 'refresh', sub: 'When Insights reads your linked apps, and how much it may take in one go.' },
   { id: 'car', label: 'Car costs', icon: 'wrench', sub: 'Which Pocket Money categories count as car costs.' },
+  { id: 'share', label: 'Share with admins', icon: 'share', sub: 'Share your hosting costs from Pocket Money with the admins’ homelab view, as monthly totals.' },
   { id: 'privacy', label: 'Privacy', icon: 'lock', sub: 'The privacy tier of each linked app, and of every view made from them.' },
   { id: 'models', label: 'Models & checks', icon: 'database', sub: 'The built-in steps that clean and join your data, and the checks after each one.' },
   { id: 'storage', label: 'Storage & history', icon: 'archive', sub: 'How much Insights holds for you, how long history is kept, and what each pull changed.' },
@@ -64,6 +66,7 @@ export default function Settings() {
             {tab === 'general' && <General />}
             {tab === 'pulls' && <Pulls />}
             {tab === 'car' && <CarCategories />}
+            {tab === 'share' && <ShareWithAdmins />}
             {tab === 'privacy' && <Privacy />}
             {tab === 'models' && <Models />}
             {tab === 'storage' && <Storage />}

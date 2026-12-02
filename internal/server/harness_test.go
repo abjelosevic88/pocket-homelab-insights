@@ -14,6 +14,7 @@ import (
 	"time"
 
 	core "github.com/abjelosevic88/pocket-homelab-core/sdk"
+	"github.com/abjelosevic88/pocket-homelab-insights/internal/admin"
 	"github.com/abjelosevic88/pocket-homelab-insights/internal/config"
 	"github.com/abjelosevic88/pocket-homelab-insights/internal/store"
 )
@@ -30,6 +31,37 @@ type fakeCore struct {
 	notesErr error
 	// events published on the bus (day types for Flows)
 	events []fakeEvent
+	// the admins' homelab links (homelab:admin-read), email/source, and
+	// Core's own answer for core
+	adminOn  map[string]bool
+	coreRep  *core.HomelabReport
+	homelabN int // reads of Core's homelab answer
+}
+
+func (f *fakeCore) setAdmin(email, source string, on bool) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.adminOn == nil {
+		f.adminOn = map[string]bool{}
+	}
+	f.adminOn[email+"/"+source] = on
+}
+
+func (f *fakeCore) Homelab(ctx context.Context, email, since string) (*core.HomelabReport, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.down {
+		return nil, fmt.Errorf("connection refused")
+	}
+	if !f.adminOn[email+"/core"] {
+		return nil, &core.LinkError{Reason: "off_person", Message: "off"}
+	}
+	f.homelabN++
+	if f.coreRep == nil {
+		return &core.HomelabReport{SchemaVersion: core.HomelabSchema, App: "core", Complete: true, Since: since}, nil
+	}
+	rep := *f.coreRep
+	return &rep, nil
 }
 
 type fakeEvent struct {
@@ -66,6 +98,12 @@ func (f *fakeCore) ActAs(ctx context.Context, email, target string, scopes ...st
 	if f.down {
 		return nil, fmt.Errorf("connection refused")
 	}
+	if len(scopes) == 1 && scopes[0] == core.ScopeHomelab {
+		if !f.adminOn[email+"/"+target] {
+			return nil, &core.LinkError{Reason: "off_person", Message: "off"}
+		}
+		return &core.LinkToken{AccessToken: "pcx_admin_" + target, URL: f.urls[target], App: target}, nil
+	}
 	if a, _ := sourceBySlug(target); len(scopes) != 1 || (scopes[0] != a.scope() && !(target == destTables && scopes[0] == scopePublish)) {
 		return nil, &core.LinkError{Reason: "not_declared", Message: "scope"}
 	}
@@ -80,6 +118,16 @@ func (f *fakeCore) LinkStatus(ctx context.Context, email, target string) ([]core
 	defer f.mu.Unlock()
 	if f.down {
 		return nil, fmt.Errorf("connection refused")
+	}
+	for _, s := range admin.Sources {
+		if s.Slug == target {
+			on := f.adminOn[email+"/"+target]
+			st := "on"
+			if !on {
+				st = "off_person"
+			}
+			return []core.LinkState{{App: target, Scope: core.ScopeHomelab, State: st, On: on}}, nil
+		}
 	}
 	on := f.on[email+"/"+target]
 	st := "on"

@@ -7,7 +7,7 @@ import { Icon } from './icons'
 import type { ShellCounts } from './Layout'
 
 export function Sidebar({ onNavigate, counts, onPull }: { onNavigate: () => void; counts: ShellCounts | null; onPull: () => void }) {
-  const { status, settings } = useApp()
+  const { status, settings, user } = useApp()
   const title = settings?.title || status?.title || 'Pocket Insights'
   const nav: { to: string; label: string; icon: string; end?: boolean; count?: string }[] = [
     { to: '/', label: 'Overview', icon: 'home', end: true },
@@ -27,6 +27,7 @@ export function Sidebar({ onNavigate, counts, onPull }: { onNavigate: () => void
     { to: '/coverage', label: 'Coverage', icon: 'calendar' },
     { to: '/sources', label: 'Linked apps', icon: 'layers' },
     { to: '/ai', label: 'Pocket AI', icon: 'sparkles' },
+    ...(user?.role === 'admin' ? [{ to: '/homelab', label: 'Homelab', icon: 'server' }] : []),
   ]
   const demo = !!counts?.sources.length && counts.sources.every(s => s.demo)
   // apps that hold something (or are read now); the others are listed under Linked apps
